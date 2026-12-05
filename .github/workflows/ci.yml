@@ -53,6 +53,9 @@ jobs:
       - name: Build frontend
         if: hashFiles('frontend/package.json') != '' && hashFiles('frontend/package-lock.json') != '' && hashFiles('frontend/src/main.ts') != '' && hashFiles('frontend/src/main.server.ts') != '' && hashFiles('frontend/src/server.ts') != '' && hashFiles('frontend/src/styles.css') != ''
         run: cd frontend && npm run build -- --configuration production
+      - name: Test frontend
+        if: hashFiles('frontend/package.json') != '' && hashFiles('frontend/package-lock.json') != ''
+        run: cd frontend && npm test -- --watch=false
       - name: Skip frontend build when workspace is unavailable
         if: hashFiles('frontend/package.json') == '' || hashFiles('frontend/package-lock.json') == '' || hashFiles('frontend/src/main.ts') == '' || hashFiles('frontend/src/main.server.ts') == '' || hashFiles('frontend/src/server.ts') == '' || hashFiles('frontend/src/styles.css') == ''
         run: echo "Skipping frontend build because frontend package files or required Angular source files are missing."
