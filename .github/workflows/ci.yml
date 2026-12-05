@@ -30,9 +30,11 @@ jobs:
       - name: Test backend
         if: hashFiles('backend/package.json') != '' && hashFiles('backend/package-lock.json') != ''
         run: cd backend && npm test -- --coverage
-      - name: Skip backend tests when workspace is unavailable
+      - name: Fail when backend workspace is unavailable
         if: hashFiles('backend/package.json') == '' || hashFiles('backend/package-lock.json') == ''
-        run: echo "Skipping backend tests because backend/package.json or backend/package-lock.json is missing."
+        run: |
+          echo "Backend workspace is required but backend/package.json or backend/package-lock.json is missing."
+          exit 1
 
   build-frontend:
     runs-on: ubuntu-latest
