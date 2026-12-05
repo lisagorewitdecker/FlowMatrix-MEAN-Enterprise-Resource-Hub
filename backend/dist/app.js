@@ -45,5 +45,15 @@ function createApp() {
     app.use('/api/projects', project_routes_1.default);
     app.use('/api/activity', activity_routes_1.default);
     app.use('/api/analytics', analytics_routes_1.default);
+    // Return JSON for request errors (e.g. malformed JSON bodies) instead of HTML stack traces
+    app.use((err, _req, res, next) => {
+        if (res.headersSent) {
+            next(err);
+            return;
+        }
+        const status = err.status ?? err.statusCode ?? 500;
+        const message = err.type === 'entity.parse.failed' ? 'Malformed JSON request body.' : status < 500 ? 'Bad Request' : 'Server Error';
+        res.status(status).json({ success: false, message });
+    });
     return app;
 }
