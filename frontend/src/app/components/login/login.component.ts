@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -59,18 +59,18 @@ import { AuthService } from '../../services/auth.service';
           </div>
 
 
-          @if (errorMessage) {
+          @if (errorMessage()) {
             <div class="login-error" role="alert" aria-live="assertive">
-              {{ errorMessage }}
+              {{ errorMessage() }}
             </div>
           }
 
           <button
             type="submit"
-            [disabled]="loginForm.invalid || isLoading"
+            [disabled]="loginForm.invalid || isLoading()"
             class="login-submit"
           >
-            @if (isLoading) { Logging in... } @else { Sign In }
+            @if (isLoading()) { Logging in... } @else { Sign In }
           </button>
         </form>
 
@@ -87,8 +87,8 @@ export class LoginComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
 
-  isLoading = false;
-  errorMessage = '';
+  isLoading = signal(false);
+  errorMessage = signal('');
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -98,17 +98,17 @@ export class LoginComponent {
   onSubmit(): void {
     if (this.loginForm.invalid) return;
 
-    this.isLoading = true;
-    this.errorMessage = '';
+    this.isLoading.set(true);
+    this.errorMessage.set('');
 
     this.authService.login(this.loginForm.value).subscribe({
       next: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.router.navigate(['/projects']);
       },
       error: (err) => {
-        this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Login failed. Please check your credentials.';
+        this.isLoading.set(false);
+        this.errorMessage.set(err.error?.message || 'Login failed. Please check your credentials.');
       }
     });
   }

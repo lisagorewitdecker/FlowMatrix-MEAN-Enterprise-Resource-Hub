@@ -29,7 +29,7 @@ describe('LoginComponent', () => {
     component.loginForm.setValue({ email: 'user@example.com', password: 'password' });
     component.onSubmit();
 
-    expect(component.errorMessage).toBe('Invalid credentials');
+    expect(component.errorMessage()).toBe('Invalid credentials');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

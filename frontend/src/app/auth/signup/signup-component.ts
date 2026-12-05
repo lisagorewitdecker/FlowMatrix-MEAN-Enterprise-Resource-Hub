@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -18,9 +18,9 @@ export class SignupComponent implements OnInit {
   private router = inject(Router);
 
   signupForm!: FormGroup;
-  isSubmitting = false;
-  errorMessage = '';
-  successMessage = '';
+  isSubmitting = signal(false);
+  errorMessage = signal('');
+  successMessage = signal('');
 
   ngOnInit(): void {
     this.signupForm = this.fb.group(
@@ -38,21 +38,21 @@ export class SignupComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.signupForm.invalid || this.isSubmitting) return;
+    if (this.signupForm.invalid || this.isSubmitting()) return;
 
-    this.isSubmitting = true;
-    this.errorMessage = '';
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
 
     const { email, password } = this.signupForm.value;
 
     this.authService.signup({ email, password }).subscribe({
       next: () => {
-        this.successMessage = 'Account created successfully! Redirecting to login...';
+        this.successMessage.set('Account created successfully! Redirecting to login...');
         setTimeout(() => this.router.navigate(['/login']), 1500);
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Registration failed. Try again.';
-        this.isSubmitting = false;
+        this.errorMessage.set(err.error?.message || 'Registration failed. Try again.');
+        this.isSubmitting.set(false);
       }
     });
   }

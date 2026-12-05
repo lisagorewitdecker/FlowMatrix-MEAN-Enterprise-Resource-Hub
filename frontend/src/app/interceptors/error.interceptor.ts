@@ -17,7 +17,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       // Here you can trigger a global toast notification service (e.g., Angular Material Snackbar or Tailwind Toast)
       console.error(`[Global Error Interceptor]:`, errorMsg);
 
-      return throwError(() => new Error(errorMsg));
+      // Rethrow the original HttpErrorResponse so callers keep access to `status` and the server's `error.message`
+      return throwError(() => error);
     })
   );
 };
