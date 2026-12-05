@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../services/auth.service';
@@ -12,15 +12,17 @@ describe('LoginComponent', () => {
         error: { message: 'Invalid credentials' }
       })))
     };
-    const router = { navigate: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
-        { provide: AuthService, useValue: authService },
-        { provide: Router, useValue: router }
+        provideRouter([]),
+        { provide: AuthService, useValue: authService }
       ]
     }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate');
 
     const fixture = TestBed.createComponent(LoginComponent);
     const component = fixture.componentInstance;
@@ -28,6 +30,6 @@ describe('LoginComponent', () => {
     component.onSubmit();
 
     expect(component.errorMessage).toBe('Invalid credentials');
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });
