@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,9 +16,9 @@ export class ForgotPasswordComponent implements OnInit {
   private authService = inject(AuthService);
 
   forgotForm!: FormGroup;
-  isSubmitting = false;
-  message = '';
-  errorMessage = '';
+  isSubmitting = signal(false);
+  message = signal('');
+  errorMessage = signal('');
 
   ngOnInit(): void {
     this.forgotForm = this.fb.group({
@@ -27,20 +27,20 @@ export class ForgotPasswordComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.forgotForm.invalid || this.isSubmitting) return;
+    if (this.forgotForm.invalid || this.isSubmitting()) return;
 
-    this.isSubmitting = true;
-    this.errorMessage = '';
-    this.message = '';
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
+    this.message.set('');
 
     this.authService.forgotPassword(this.forgotForm.value.email).subscribe({
       next: (res) => {
-        this.message = res.message || 'If an account exists, a reset link has been dispatched.';
-        this.isSubmitting = false;
+        this.message.set(res.message || 'If an account exists, a reset link has been dispatched.');
+        this.isSubmitting.set(false);
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Unable to process request.';
-        this.isSubmitting = false;
+        this.errorMessage.set(err.error?.message || 'Unable to process request.');
+        this.isSubmitting.set(false);
       }
     });
   }

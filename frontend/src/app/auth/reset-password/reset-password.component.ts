@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -20,9 +20,9 @@ export class ResetPasswordComponent implements OnInit {
 
   resetForm!: FormGroup;
   token = '';
-  isSubmitting = false;
-  errorMessage = '';
-  successMessage = '';
+  isSubmitting = signal(false);
+  errorMessage = signal('');
+  successMessage = signal('');
 
   ngOnInit(): void {
     this.token = this.route.snapshot.queryParamMap.get('token') || '';
@@ -37,26 +37,26 @@ export class ResetPasswordComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.resetForm.invalid || this.isSubmitting || !this.token) {
+    if (this.resetForm.invalid || this.isSubmitting() || !this.token) {
       if (!this.token) {
-        this.errorMessage = 'Reset token is missing from the URL.';
+        this.errorMessage.set('Reset token is missing from the URL.');
       }
       return;
     }
 
-    this.isSubmitting = true;
-    this.errorMessage = '';
+    this.isSubmitting.set(true);
+    this.errorMessage.set('');
 
     this.authService
       .resetPassword({ token: this.token, newPassword: this.resetForm.value.password })
       .subscribe({
         next: () => {
-          this.successMessage = 'Password updated successfully! Redirecting to login...';
+          this.successMessage.set('Password updated successfully! Redirecting to login...');
           setTimeout(() => this.router.navigate(['/login']), 1500);
         },
         error: (err) => {
-          this.errorMessage = err.error?.message || 'Password reset failed or token expired.';
-          this.isSubmitting = false;
+          this.errorMessage.set(err.error?.message || 'Password reset failed or token expired.');
+          this.isSubmitting.set(false);
         }
       });
   }

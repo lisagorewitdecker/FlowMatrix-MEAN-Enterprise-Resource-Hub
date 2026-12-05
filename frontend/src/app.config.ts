@@ -9,6 +9,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])) // Registers the interceptor globally
+    // errorInterceptor is outermost so authInterceptor can retry 401s with a refreshed token before errors are reported
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor]))
   ]
 };
