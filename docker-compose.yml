@@ -52,8 +52,8 @@ services:
     container_name: flowmatrix_mailpit
     restart: unless-stopped
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - "1025:1025"
+      - "8025:8025"
     networks:
       - flowmatrix-net
 
