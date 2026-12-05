@@ -6,7 +6,7 @@ export default {
   locale: undefined,
   routes: [
   {
-    "renderMode": 2,
+    "renderMode": 1,
     "redirectTo": "/projects",
     "relativeRedirect": true,
     "route": "/"
@@ -28,15 +28,15 @@ export default {
     "route": "/reset-password"
   },
   {
-    "renderMode": 2,
+    "renderMode": 1,
     "route": "/projects"
   },
   {
-    "renderMode": 2,
+    "renderMode": 1,
     "route": "/analytics"
   },
   {
-    "renderMode": 2,
+    "renderMode": 1,
     "redirectTo": "/",
     "relativeRedirect": true,
     "route": "/**"
@@ -44,13 +44,11 @@ export default {
 ],
   entryPointToBrowserMapping: undefined,
   assets: {
-    "index.csr.html": {size: 991, hash: "cc2e0a0e4ea95c69", text: () => import("./assets-chunks/index_csr_html.mjs").then(m => m.default)},
-    "index.server.html": {size: 1005, hash: "1ad06024f91038b5", text: () => import("./assets-chunks/index_server_html.mjs").then(m => m.default)},
-    "login/index.html": {size: 10405, hash: "7a0bb05324659392", text: () => import("./assets-chunks/login_index_html.mjs").then(m => m.default)},
-    "reset-password/index.html": {size: 8925, hash: "f206c3da70539ee9", text: () => import("./assets-chunks/reset-password_index_html.mjs").then(m => m.default)},
-    "signup/index.html": {size: 9292, hash: "f0a1194d0794459b", text: () => import("./assets-chunks/signup_index_html.mjs").then(m => m.default)},
-    "forgot-password/index.html": {size: 8784, hash: "8b0e6543a3e3df59", text: () => import("./assets-chunks/forgot-password_index_html.mjs").then(m => m.default)},
-    "analytics/index.html": {size: 240, hash: "a0cf888abc037039", text: () => import("./assets-chunks/analytics_index_html.mjs").then(m => m.default)},
-    "projects/index.html": {size: 240, hash: "a0cf888abc037039", text: () => import("./assets-chunks/projects_index_html.mjs").then(m => m.default)}
+    "index.csr.html": {size: 991, hash: "f9b3de513e8ea484", text: () => import("./assets-chunks/index_csr_html.mjs").then(m => m.default)},
+    "index.server.html": {size: 1005, hash: "7ca254c06bf4dde3", text: () => import("./assets-chunks/index_server_html.mjs").then(m => m.default)},
+    "forgot-password/index.html": {size: 8784, hash: "9059fff88217a8b6", text: () => import("./assets-chunks/forgot-password_index_html.mjs").then(m => m.default)},
+    "reset-password/index.html": {size: 8925, hash: "2031efcc5deacc99", text: () => import("./assets-chunks/reset-password_index_html.mjs").then(m => m.default)},
+    "login/index.html": {size: 10332, hash: "66243e46ac0f4ae3", text: () => import("./assets-chunks/login_index_html.mjs").then(m => m.default)},
+    "signup/index.html": {size: 9292, hash: "63380161ed559e57", text: () => import("./assets-chunks/signup_index_html.mjs").then(m => m.default)}
   },
 };
