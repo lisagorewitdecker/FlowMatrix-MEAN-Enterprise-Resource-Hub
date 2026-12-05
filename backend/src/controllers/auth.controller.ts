@@ -249,9 +249,9 @@ export const forgotPassword = async (req: Request, res: Response): Promise<Respo
         'Password reset email delivery failed:',
         emailError instanceof Error ? emailError.message : 'Unknown SMTP error.'
       );
-return res.status(200).json({
-        success: true,
-        message: 'If an account exists with this email, a password reset link has been generated.'
+return res.status(500).json({
+        success: false,
+        message: 'Unable to send password reset email. Please try again later.'
       });
     }
 
