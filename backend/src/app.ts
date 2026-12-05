@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import path from 'path';
@@ -47,6 +47,18 @@ export function createApp() {
   app.use('/api/projects', projectRoutes);
   app.use('/api/activity', activityRoutes);
   app.use('/api/analytics', analyticsRoutes);
+
+  // Return JSON for request errors (e.g. malformed JSON bodies) instead of HTML stack traces
+  app.use((err: { status?: number; statusCode?: number; type?: string }, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status = err.status ?? err.statusCode ?? 500;
+    const message =
+      err.type === 'entity.parse.failed' ? 'Malformed JSON request body.' : status < 500 ? 'Bad Request' : 'Server Error';
+    res.status(status).json({ success: false, message });
+  });
 
   return app;
 }

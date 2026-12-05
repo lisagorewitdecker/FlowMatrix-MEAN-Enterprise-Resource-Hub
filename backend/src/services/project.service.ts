@@ -26,6 +26,6 @@ export async function updateProjectStatus(projectId: string, status: string) {
   return Project.findByIdAndUpdate(
     projectId,
     { status },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).populate('owner', 'name email');
 }

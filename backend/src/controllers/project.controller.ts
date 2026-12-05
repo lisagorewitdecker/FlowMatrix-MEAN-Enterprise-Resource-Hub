@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import type { QueryFilter } from 'mongoose';
+import { Error as MongooseError, type QueryFilter } from 'mongoose';
 import type { IProject } from '../models/Project.model';
 import * as projectService from '../services/project.service';
 import { activityEmitter } from '../routes/activity.routes';
@@ -50,6 +50,10 @@ export const deleteProject = async (req: Request, res: Response): Promise<void> 
     }
     res.status(200).json({ success: true, data: deletedProject });
   } catch (error) {
+    if (error instanceof MongooseError.CastError) {
+      res.status(400).json({ success: false, message: 'Invalid project ID' });
+      return;
+    }
     res.status(500).json({ success: false, message: 'Server Error', error });
   }
 };
@@ -81,6 +85,10 @@ export const updateProjectStatus = async (req: Request, res: Response): Promise<
 
     res.status(200).json({ success: true, data: updated });
   } catch (error) {
+    if (error instanceof MongooseError.CastError) {
+      res.status(400).json({ success: false, message: 'Invalid project ID' });
+      return;
+    }
     res.status(500).json({ success: false, message: 'Server error updating status.', error });
   }
 };

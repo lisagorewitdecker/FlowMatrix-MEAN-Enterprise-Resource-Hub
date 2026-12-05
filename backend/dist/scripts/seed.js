@@ -11,7 +11,7 @@ const path_1 = __importDefault(require("path"));
 dotenv_1.default.config({ path: path_1.default.resolve(__dirname, '../../.env') });
 const User_model_1 = require("../models/User.model");
 const Project_model_1 = require("../models/Project.model");
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://mongodb:27017/flowmatrix';
+const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://mongodb:27017/flowmatrix';
 async function seedDatabase() {
     console.log(' Connecting to MongoDB at:', MONGO_URI);
     await mongoose_1.default.connect(MONGO_URI);
