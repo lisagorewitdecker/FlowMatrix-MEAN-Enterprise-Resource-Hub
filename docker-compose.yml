@@ -10,10 +10,18 @@ services:
     environment:
       - PORT=5000
       - MONGODB_URI=mongodb://mongodb:27017/flowmatrix
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:4200}
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET to a strong unique secret}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET to a strong unique secret}
+      - SMTP_HOST=${SMTP_HOST:-mailpit}
+      - SMTP_PORT=${SMTP_PORT:-1025}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - MAIL_FROM=${MAIL_FROM:-FlowMatrix <no-reply@flowmatrix.local>}
     depends_on:
       - mongodb
+      - mailpit
     networks:
       - flowmatrix-net
 
@@ -37,6 +45,17 @@ services:
       - flowmatrix-net
     volumes:
       - mongo_data:/data/db
+
+  # Local SMTP sink: catches every email the backend sends. Inbox: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: flowmatrix_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - flowmatrix-net
 
 networks:
   flowmatrix-net:
