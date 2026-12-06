@@ -200,10 +200,10 @@ describe('Auth Controller Unit Tests', () => {
     });
 
     it('should issue tokens, set httpOnly cookie, and return 200 upon valid credentials', async () => {
-      mockReq = { body: { email: 'prod@TaktGrid.io', password: 'Password123!' } };
+      mockReq = { body: { email: 'prod@TaktGrid.net', password: 'Password123!' } };
       const mockUser = {
         _id: 'user_123',
-        email: 'prod@taktgrid.io',
+        email: 'prod@taktgrid.net',
         name: 'Alex Developer',
         role: 'Admin',
         refreshToken: '',
@@ -220,7 +220,7 @@ describe('Auth Controller Unit Tests', () => {
 
       await login(mockReq as Request, mockRes as Response);
 
-      expect(MockedUser.findOne).toHaveBeenCalledWith({ email: 'prod@taktgrid.io' });
+      expect(MockedUser.findOne).toHaveBeenCalledWith({ email: 'prod@taktgrid.net' });
       expect(mockUser.comparePassword).toHaveBeenCalledWith('Password123!');
       expect(mockUser.save).toHaveBeenCalled();
       expect(mockRes.cookie).toHaveBeenCalledWith(

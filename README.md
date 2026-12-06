@@ -60,7 +60,7 @@ npm install   # installs backend and frontend dependencies
 npm run dev   # starts the API on http://localhost:5000 and Angular on http://localhost:4200
 ```
 
-If `MONGODB_URI` is not set (environment or `backend/.env`), `npm run dev` starts a local MongoDB automatically (via `mongodb-memory-server`, data kept in `backend/.mongo-data`) and seeds demo accounts on first run: `lgorewit@gmail.com` / `Password123!` (Admin) and `prod@taktgrid.io` / `Password123!`. Press `Ctrl+C` to stop everything.
+If `MONGODB_URI` is not set (environment or `backend/.env`), `npm run dev` starts a local MongoDB automatically (via `mongodb-memory-server`, data kept in `backend/.mongo-data`) and seeds demo accounts on first run: `lgorewit@gmail.com` / `Password123!` (Admin) and `prod@taktgrid.net` / `Password123!`. Press `Ctrl+C` to stop everything.
 
 Other root scripts: `npm run build`, `npm test`, `npm run seed`, `npm run dev:backend`, `npm run dev:frontend`, `npm run mail` / `npm run mail:stop` (local Mailpit SMTP server). In `backend/`, `npm run dev`, `npm run seed` and `npm run start:local` use the same local MongoDB fallback; `npm start` is the production entry point and always requires `MONGODB_URI`.
 
@@ -75,11 +75,11 @@ Created by the seed script (`backend/src/scripts/seed.ts`) on the first `npm run
 | Role        | Name                 | Email (username)     | Password       | Permissions                                      |
 |-------------|----------------------|----------------------|----------------|--------------------------------------------------|
 | Admin       | lgorewit             | `lgorewit@gmail.com` | `Password123!` | View, create, change status and delete projects  |
-| Contributor | Dev Team Contributor | `prod@taktgrid.io`   | `Password123!` | View, create and change project status (no delete) |
+| Contributor | Dev Team Contributor | `prod@taktgrid.net`  | `Password123!` | View, create and change project status (no delete) |
 
 The seed also creates 8 sample projects across the `Planning`, `Active`, `On-Hold` and `Completed` states. Accounts created through the **Sign up** page get the `Contributor` role.
 
-Email addresses are normalized to lowercase, so `prod@TaktGrid.io` also works. Existing databases are not automatically reseeded or migrated: a previously seeded contributor continues to use its existing email until updated. Reseeding creates the new account but deletes all existing users and projects.
+Email addresses are normalized to lowercase, so `prod@TaktGrid.net` also works. Existing databases are not automatically reseeded or migrated: a previously seeded contributor continues to use `prod@taktgrid.io` or its existing email until updated. Reseeding creates the new account but deletes all existing users and projects.
 
 Password rules (sign-up and password reset): at least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character from `@$!%*?&#^`.
 
@@ -110,7 +110,7 @@ SMTP_PASS=
 MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 ```
 
-To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.io`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
+To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.net`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
 To deliver to real inboxes with Microsoft 365, use these settings in the environment or `backend/.env`:
 
