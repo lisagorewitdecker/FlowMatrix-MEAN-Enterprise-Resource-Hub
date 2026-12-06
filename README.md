@@ -112,10 +112,10 @@ MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 
 To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.net`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
-To deliver to real inboxes with Microsoft 365, use these settings in the environment or `backend/.env`:
+To deliver to real inboxes with GoDaddy Professional Email or legacy SMTP, use these settings in the environment or `backend/.env`:
 
 ```dotenv
-SMTP_HOST=smtp.office365.com
+SMTP_HOST=smtpout.secureserver.net
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_REQUIRE_TLS=true
@@ -123,7 +123,7 @@ SMTP_USER=prod@taktgrid.net
 MAIL_FROM=prod@taktgrid.net
 ```
 
-Supply `SMTP_PASS` through local environment configuration or your deployment's secret manager; never commit it. Microsoft 365 SMTP AUTH must be enabled for the mailbox and tenant, and the sender must be authorized. `SMTP_SECURE=false` starts an unencrypted connection that is upgraded with mandatory STARTTLS; it does not disable TLS. Restart the backend after changing settings. Docker Compose defaults to Mailpit; pass these variables and the secret into the Compose environment to use Microsoft 365 instead.
+Supply `SMTP_PASS` through local environment configuration or your deployment's secret manager; never commit it. Use the mailbox password and an authorized sender. `SMTP_SECURE=false` starts an unencrypted connection that is upgraded with mandatory STARTTLS; it does not disable TLS. Restart the backend after changing settings. Docker Compose defaults to Mailpit; pass these variables and the secret into the Compose environment to use GoDaddy SMTP instead.
 
 #### Environment variables (`backend/.env`)
 
@@ -182,7 +182,7 @@ The MongoDB database name `flowmatrix` and browser storage keys `flowmatrix_toke
 
 ### Password reset email
 
-Configure the Microsoft 365 SMTP settings above and supply `SMTP_PASS` securely to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app.
+Configure the GoDaddy SMTP settings above and supply `SMTP_PASS` securely to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app.
 
 For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and use the Mailpit settings above in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
 

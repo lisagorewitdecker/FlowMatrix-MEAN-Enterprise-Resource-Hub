@@ -68,8 +68,8 @@ describe('Email Service', () => {
     );
   });
 
-  it('requires STARTTLS and authenticates with the configured Microsoft 365 mailbox', async () => {
-    process.env.SMTP_HOST = 'smtp.office365.com';
+  it('requires STARTTLS and authenticates with the configured GoDaddy mailbox', async () => {
+    process.env.SMTP_HOST = 'smtpout.secureserver.net';
     process.env.SMTP_PORT = '587';
     process.env.SMTP_SECURE = 'false';
     process.env.SMTP_REQUIRE_TLS = 'true';
@@ -82,7 +82,7 @@ describe('Email Service', () => {
       sent: true
     });
     expect(MockedNodemailer.createTransport).toHaveBeenCalledWith({
-      host: 'smtp.office365.com',
+      host: 'smtpout.secureserver.net',
       port: 587,
       secure: false,
       requireTLS: true,
@@ -92,7 +92,7 @@ describe('Email Service', () => {
   });
 
   it('rejects invalid STARTTLS settings and incomplete authentication', async () => {
-    process.env.SMTP_HOST = 'smtp.office365.com';
+    process.env.SMTP_HOST = 'smtpout.secureserver.net';
     process.env.SMTP_REQUIRE_TLS = 'invalid';
     await expect(sendPasswordResetEmail('user@example.com', 'https://app.example.com/reset')).rejects.toThrow(
       'SMTP_REQUIRE_TLS must be either true or false.'
