@@ -98,7 +98,7 @@ API endpoints: `POST /api/auth/signup` (alias `/register`), `/login`, `/refresh`
 
 #### SMTP settings (password-reset email)
 
-The local setup sends email to Mailpit, which catches every message instead of delivering it, so no SMTP username or password is needed. The current `backend/.env` contains:
+The local setup sends email to Mailpit, which catches every message instead of delivering it. Mailpit does not require SMTP authentication in this configuration, so leave `SMTP_USER` and `SMTP_PASS` empty. The demo account password is for application login, not SMTP. The current `backend/.env` contains:
 
 ```dotenv
 SMTP_HOST=localhost
@@ -111,18 +111,18 @@ MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 
 To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.io`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
-To deliver to real inboxes with Gmail instead, create an app password at https://myaccount.google.com/apppasswords (2-Step Verification must be on) and set:
+To deliver to real inboxes with an authenticated SMTP provider, configure the provider's host and use the `prod@TaktGrid.io` account and its SMTP password:
 
 ```dotenv
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=<your-smtp-host>
 SMTP_PORT=465
 SMTP_SECURE=true
-SMTP_USER=lgorewit@gmail.com
-SMTP_PASS=<16-character Google app password>
-MAIL_FROM=TaktGrid <lgorewit@gmail.com>
+SMTP_USER=prod@TaktGrid.io
+SMTP_PASS=<smtp-password>
+MAIL_FROM=TaktGrid <prod@TaktGrid.io>
 ```
 
-Restart `npm run dev` after editing `backend/.env`.
+Use an account and sender address authorized by your provider; for Gmail or Google Workspace, an app password may be required. Keep the password in local environment configuration, never in the repository. Restart `npm run dev` after editing `backend/.env`.
 
 #### Environment variables (`backend/.env`)
 
@@ -180,7 +180,7 @@ The MongoDB database name `flowmatrix` and browser storage keys `flowmatrix_toke
 
 ### Password reset email
 
-Configure `SMTP_HOST`, `SMTP_PORT`, and (when required by the provider) `SMTP_USER` and `SMTP_PASS` in `backend/.env` to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app. For Gmail, use `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`, and a Google app password rather than your regular account password.
+Configure `SMTP_HOST`, `SMTP_PORT`, and (when required by the provider) `SMTP_USER` and `SMTP_PASS` in `backend/.env` to send password reset links. Use `prod@TaktGrid.io` as the authenticated SMTP username when supported by your provider. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app. For Gmail, use `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`, and a Google app password rather than your regular account password.
 
 For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and `SMTP_SECURE=false` in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
 
@@ -189,6 +189,7 @@ When SMTP is not configured in local development, the API logs a warning and the
 ## Build and Tests
 
 - `npm --prefix frontend run build` builds the Angular browser and SSR bundles.
+- Angular's persistent build cache is disabled to avoid sharing a native cache across Git worktrees.
 - `npm --prefix frontend test` runs Angular component and HTTP service tests.
 - `npm --prefix frontend run test:ssr` checks SSR host validation after a frontend build.
 - `npm --prefix backend run build` compiles the API into `backend/dist`.
