@@ -27,11 +27,11 @@ describe('LoginComponent', () => {
     const fixture = TestBed.createComponent(LoginComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('label[for="email"]')?.textContent.trim()).toBe('dev@TaktGrid.io');
-    component.loginForm.setValue({ email: 'user@example.com', password: 'password' });
+    expect(fixture.nativeElement.querySelector('label[for="email"]')?.textContent.trim()).toBe('Email Address');
+    component.loginForm.setValue({ email: 'dev@taktgrid.io', password: 'Password123!' });
     component.onSubmit();
 
-    expect(authService.login).toHaveBeenCalledWith({ email: 'user@example.com', password: 'password' });
+    expect(authService.login).toHaveBeenCalledWith({ email: 'dev@taktgrid.io', password: 'Password123!' });
     expect(component.errorMessage()).toBe('Invalid credentials');
     expect(navigateSpy).not.toHaveBeenCalled();
   });
