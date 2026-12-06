@@ -35,10 +35,9 @@ export interface ProjectStatusChange {
                   class="status-select"
                   [id]="'project-status-' + project._id"
                   [attr.aria-label]="'Status for ' + project.title"
-                  [value]="project.status"
                   (change)="onStatusSelected(project, $event)">
                   @for (option of statuses; track option) {
-                    <option [value]="option">{{ option }}</option>
+                    <option [value]="option" [selected]="option === project.status">{{ option }}</option>
                   }
                 </select>
               </article>

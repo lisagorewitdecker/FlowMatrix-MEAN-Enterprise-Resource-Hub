@@ -23,5 +23,5 @@ async function deleteProject(projectId) {
 }
 // Added for Kanban status changes:
 async function updateProjectStatus(projectId, status) {
-    return Project_model_1.Project.findByIdAndUpdate(projectId, { status }, { new: true, runValidators: true }).populate('owner', 'name email');
+    return Project_model_1.Project.findByIdAndUpdate(projectId, { status }, { returnDocument: 'after', runValidators: true }).populate('owner', 'name email');
 }

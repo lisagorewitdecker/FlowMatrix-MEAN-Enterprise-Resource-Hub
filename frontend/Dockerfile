@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build --configuration=production
 
 # Stage 2: Serve the application using the Angular SSR server
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 
 COPY package*.json ./

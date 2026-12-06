@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, production]
   pull_request:
-    branches: [main]
+    branches: [main, develop, production]
 
 permissions:
   contents: read
@@ -13,12 +13,12 @@ jobs:
   test-backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Node.js
         if: hashFiles('backend/package.json') != '' && hashFiles('backend/package-lock.json') != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
       - name: Install backend dependencies
@@ -29,22 +29,22 @@ jobs:
         run: cd backend && npm run build
       - name: Test backend
         if: hashFiles('backend/package.json') != '' && hashFiles('backend/package-lock.json') != ''
-        env:
-          NODE_OPTIONS: --experimental-vm-modules
         run: cd backend && npm test -- --coverage
-      - name: Skip backend tests when workspace is unavailable
+      - name: Fail when backend workspace is unavailable
         if: hashFiles('backend/package.json') == '' || hashFiles('backend/package-lock.json') == ''
-        run: echo "Skipping backend tests because backend/package.json or backend/package-lock.json is missing."
+        run: |
+          echo "Backend workspace is required but backend/package.json or backend/package-lock.json is missing."
+          exit 1
 
   build-frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Node.js
         if: hashFiles('frontend/package.json') != '' && hashFiles('frontend/package-lock.json') != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 22.22.3
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
@@ -53,6 +53,9 @@ jobs:
       - name: Build frontend
         if: hashFiles('frontend/package.json') != '' && hashFiles('frontend/package-lock.json') != '' && hashFiles('frontend/src/main.ts') != '' && hashFiles('frontend/src/main.server.ts') != '' && hashFiles('frontend/src/server.ts') != '' && hashFiles('frontend/src/styles.css') != ''
         run: cd frontend && npm run build -- --configuration production
+      - name: Test frontend
+        if: hashFiles('frontend/package.json') != '' && hashFiles('frontend/package-lock.json') != ''
+        run: cd frontend && npm test -- --watch=false && npm run test:ssr
       - name: Skip frontend build when workspace is unavailable
         if: hashFiles('frontend/package.json') == '' || hashFiles('frontend/package-lock.json') == '' || hashFiles('frontend/src/main.ts') == '' || hashFiles('frontend/src/main.server.ts') == '' || hashFiles('frontend/src/server.ts') == '' || hashFiles('frontend/src/styles.css') == ''
         run: echo "Skipping frontend build because frontend package files or required Angular source files are missing."

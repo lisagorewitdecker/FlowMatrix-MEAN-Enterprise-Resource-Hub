@@ -235,6 +235,44 @@ describe('project routes', () => {
 		});
 	});
 
+	it('returns 400 for malformed project IDs instead of a server error', async () => {
+		const adminToken = jwt.sign(
+			{ userId: 'user-id', role: 'Admin' },
+			process.env.JWT_ACCESS_SECRET || 'access_secret'
+		);
+
+		await withServer(async (baseUrl) => {
+			const statusResponse = await fetch(`${baseUrl}/api/projects/not-an-id/status`, {
+				method: 'PATCH',
+				headers: { ...authHeaders, 'Content-Type': 'application/json' },
+				body: JSON.stringify({ status: 'Active' })
+			});
+			expect(statusResponse.status).toBe(400);
+			expect(await statusResponse.json()).toEqual({ success: false, message: 'Invalid project ID' });
+
+			const deleteResponse = await fetch(`${baseUrl}/api/projects/not-an-id`, {
+				method: 'DELETE',
+				headers: { Authorization: `Bearer ${adminToken}` }
+			});
+			expect(deleteResponse.status).toBe(400);
+			expect(await deleteResponse.json()).toEqual({ success: false, message: 'Invalid project ID' });
+		});
+	});
+
+	it('returns a JSON error for malformed JSON request bodies', async () => {
+		await withServer(async (baseUrl) => {
+			const response = await fetch(`${baseUrl}/api/projects`, {
+				method: 'POST',
+				headers: { ...authHeaders, 'Content-Type': 'application/json' },
+				body: 'not-json'
+			});
+
+			expect(response.status).toBe(400);
+			expect(response.headers.get('content-type')).toContain('application/json');
+			expect(await response.json()).toEqual({ success: false, message: 'Malformed JSON request body.' });
+		});
+	});
+
 	it('rejects project requests without a bearer token', async () => {
 		await withServer(async (baseUrl) => {
 			const response = await fetch(`${baseUrl}/api/projects`);

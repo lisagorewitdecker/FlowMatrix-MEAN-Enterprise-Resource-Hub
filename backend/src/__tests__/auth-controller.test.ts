@@ -12,6 +12,7 @@ import {
   logout
 } from '../controllers/auth.controller';
 import { User } from '../models/User.model';
+import { isEmailConfigured, sendPasswordResetEmail } from '../services/email.service';
 
 type AnyMock = jest.Mock<(...args: any[]) => any>;
 
@@ -19,6 +20,7 @@ type AnyMock = jest.Mock<(...args: any[]) => any>;
 jest.mock('../models/User.model');
 jest.mock('bcryptjs');
 jest.mock('jsonwebtoken');
+jest.mock('../services/email.service');
 
 // Type-safe mock adapters that decouple tests from Mongoose Query internal overloads
 const MockedUser = User as unknown as {
@@ -38,6 +40,11 @@ const MockedJwt = jwt as unknown as {
   verify: AnyMock;
 };
 
+const MockedEmail = { isEmailConfigured, sendPasswordResetEmail } as unknown as {
+  isEmailConfigured: AnyMock;
+  sendPasswordResetEmail: AnyMock;
+};
+
 describe('Auth Controller Unit Tests', () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
@@ -53,6 +60,8 @@ describe('Auth Controller Unit Tests', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    MockedEmail.isEmailConfigured.mockReturnValue(false);
+    MockedEmail.sendPasswordResetEmail.mockResolvedValue({ sent: false });
     mockRes = createMockResponse();
   });
 
@@ -308,7 +317,7 @@ describe('Auth Controller Unit Tests', () => {
       );
     });
 
-    it('should set reset token, expiry, save user, and return 200', async () => {
+    it('should email a reset link containing the raw token and return 200', async () => {
       mockReq = { body: { email: 'user@example.com' } };
       const mockUser = {
         email: 'user@example.com',
@@ -318,13 +327,107 @@ describe('Auth Controller Unit Tests', () => {
       };
 
       MockedUser.findOne.mockResolvedValue(mockUser);
+      MockedEmail.isEmailConfigured.mockReturnValue(true);
+      MockedEmail.sendPasswordResetEmail.mockResolvedValue({ sent: true });
+      const previousFrontendOrigin = process.env.FRONTEND_ORIGIN;
+      process.env.FRONTEND_ORIGIN = 'https://app.example.com/,https://ignored.example.com';
 
       await forgotPassword(mockReq as Request, mockRes as Response);
+
+      if (previousFrontendOrigin === undefined) {
+        delete process.env.FRONTEND_ORIGIN;
+      } else {
+        process.env.FRONTEND_ORIGIN = previousFrontendOrigin;
+      }
 
       expect(mockUser.save).toHaveBeenCalled();
       expect(mockUser.resetPasswordToken).toBeDefined();
       expect(mockUser.resetPasswordExpires).toBeInstanceOf(Date);
+      expect(MockedEmail.sendPasswordResetEmail).toHaveBeenCalledWith(
+        'user@example.com',
+        expect.stringMatching(/^https:\/\/app\.example\.com\/reset-password\?token=[a-f0-9]{64}$/)
+      );
       expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should keep the generic success response and log the link when SMTP is not configured', async () => {
+      mockReq = { body: { email: 'user@example.com' } };
+      const mockUser = {
+        email: 'user@example.com',
+        resetPasswordToken: undefined,
+        resetPasswordExpires: undefined,
+        save: jest.fn<() => Promise<boolean>>().mockResolvedValue(true)
+      };
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+
+      MockedUser.findOne.mockResolvedValue(mockUser);
+
+      await forgotPassword(mockReq as Request, mockRes as Response);
+
+      expect(MockedEmail.sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('SMTP is not configured'));
+      expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/\[Password Reset Link\]: http:\/\/localhost:4200\/reset-password\?token=[a-f0-9]{64}/));
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      warnSpy.mockRestore();
+      logSpy.mockRestore();
+    });
+
+    it('should clear the reset token and return 500 when email delivery fails', async () => {
+      mockReq = { body: { email: 'user@example.com' } };
+      const mockUser = {
+        email: 'user@example.com',
+        resetPasswordToken: undefined as string | undefined,
+        resetPasswordExpires: undefined as Date | undefined,
+        save: jest.fn<() => Promise<boolean>>().mockResolvedValue(true)
+      };
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      MockedUser.findOne.mockResolvedValue(mockUser);
+      MockedEmail.isEmailConfigured.mockReturnValue(true);
+      MockedEmail.sendPasswordResetEmail.mockRejectedValue(new Error('SMTP unavailable'));
+
+      await forgotPassword(mockReq as Request, mockRes as Response);
+
+      expect(mockUser.resetPasswordToken).toBeUndefined();
+      expect(mockUser.resetPasswordExpires).toBeUndefined();
+      expect(mockUser.save).toHaveBeenCalledTimes(2);
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          success: false,
+          message: 'Unable to send password reset email. Please try again later.'
+        })
+      );
+      errorSpy.mockRestore();
+    });
+
+    it('should fail without SMTP in production and clear the reset token', async () => {
+      mockReq = { body: { email: 'user@example.com' } };
+      const mockUser = {
+        email: 'user@example.com',
+        resetPasswordToken: undefined as string | undefined,
+        resetPasswordExpires: undefined as Date | undefined,
+        save: jest.fn<() => Promise<boolean>>().mockResolvedValue(true)
+      };
+      const previousNodeEnv = process.env.NODE_ENV;
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      process.env.NODE_ENV = 'production';
+      MockedUser.findOne.mockResolvedValue(mockUser);
+
+      await forgotPassword(mockReq as Request, mockRes as Response);
+
+      if (previousNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = previousNodeEnv;
+      }
+
+      expect(mockUser.resetPasswordToken).toBeUndefined();
+      expect(mockUser.resetPasswordExpires).toBeUndefined();
+      expect(MockedEmail.sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      errorSpy.mockRestore();
     });
   });
 

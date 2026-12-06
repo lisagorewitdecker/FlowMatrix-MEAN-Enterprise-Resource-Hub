@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { User, IUser } from '../models/User.model';
+import { isEmailConfigured, sendPasswordResetEmail } from '../services/email.service';
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'access_secret';
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'super_secret_refresh_key_change_me';
@@ -220,10 +221,39 @@ export const forgotPassword = async (req: Request, res: Response): Promise<Respo
     user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour expiry
     await user.save();
 
-    // In local development, the reset link is printed to the terminal:
-    console.log(`\n======================================================`);
-    console.log(`[Password Reset Link]: http://localhost:4200/reset-password?token=${resetToken}`);
-    console.log(`======================================================\n`);
+    const frontendOrigin = (process.env.FRONTEND_ORIGIN?.split(',')[0].trim() || 'http://localhost:4200').replace(
+      /\/+$/,
+      ''
+    );
+    const resetLink = `${frontendOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
+
+    try {
+      if (isEmailConfigured()) {
+        const { sent } = await sendPasswordResetEmail(normalizedEmail, resetLink);
+        if (!sent) throw new Error('Email service did not send the password reset message.');
+      } else if (process.env.NODE_ENV === 'production') {
+        throw new Error('SMTP is not configured.');
+      } else {
+        console.warn('[Password Reset] SMTP is not configured; reset link is available in the backend log for local development only.');
+        console.log(`[Password Reset Link]: ${resetLink}`);
+      }
+    } catch (emailError) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      try {
+        await user.save();
+      } catch (cleanupError) {
+        console.error('Failed to clear reset token after email delivery failure:', cleanupError);
+      }
+      console.error(
+        'Password reset email delivery failed:',
+        emailError instanceof Error ? emailError.message : 'Unknown SMTP error.'
+      );
+return res.status(500).json({
+        success: false,
+        message: 'Unable to send password reset email. Please try again later.'
+      });
+    }
 
     return res.status(200).json({
       success: true,

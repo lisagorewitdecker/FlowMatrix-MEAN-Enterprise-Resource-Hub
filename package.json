@@ -1,0 +1,21 @@
+{
+  "name": "flowmatrix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FlowMatrix MEAN workspace: runs the backend and frontend projects together.",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "node scripts/dev.js",
+    "start": "node scripts/dev.js",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend start",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test -- --watch=false",
+    "seed": "npm --prefix backend run seed",
+    "mail": "node scripts/mail.js up",
+    "mail:stop": "node scripts/mail.js stop"
+  }
+}

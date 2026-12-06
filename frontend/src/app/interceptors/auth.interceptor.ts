@@ -1,5 +1,6 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService, AuthResponse } from '../services/auth.service';
 import { catchError, switchMap, throwError } from 'rxjs';
 
@@ -9,6 +10,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const authService = inject(AuthService);
+  const router = inject(Router);
   const isAuthRequest = req.url.startsWith('/api/auth/');
   const token = isAuthRequest ? null : authService.accessToken();
 
@@ -36,6 +38,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           }),
           catchError((refreshError) => {
             authService.logout();
+            void router.navigate(['/login']);
             return throwError(() => refreshError);
           })
         );

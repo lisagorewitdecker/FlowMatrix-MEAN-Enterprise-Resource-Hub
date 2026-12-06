@@ -45,15 +45,15 @@
         </small>
       </div>
 
-      <div class="auth-error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
-      <div class="auth-success" role="status" *ngIf="successMessage">{{ successMessage }}</div>
+      <div class="auth-error" role="alert" *ngIf="errorMessage()">{{ errorMessage() }}</div>
+      <div class="auth-success" role="status" *ngIf="successMessage()">{{ successMessage() }}</div>
 
       <button
         type="submit"
-        [disabled]="signupForm.invalid || isSubmitting"
+        [disabled]="signupForm.invalid || isSubmitting()"
         class="auth-submit"
       >
-        {{ isSubmitting ? 'Creating account...' : 'Sign Up' }}
+        {{ isSubmitting() ? 'Creating account...' : 'Sign Up' }}
       </button>
     </form>
 

@@ -4,7 +4,7 @@ FlowMatrix is an enterprise resource hub built with the MEAN stack. It brings pr
 
 ## Repository Structure
 
-The structure and setup/build/test commands below describe a planned application; the frontend and backend workspaces and supporting files shown are not present in this checkout, so the commands are not currently runnable.
+The repository contains two npm workspaces, `backend/` (Express + MongoDB API) and `frontend/` (Angular SSR app), plus a root `package.json` that installs and runs both together.
 
 ```text
 flowmatrix/
@@ -49,6 +49,105 @@ The frontend keeps Angular components, auth pages, guards, interceptors, service
 
 ## Development
 
+### Quick start (one command)
+
+Requires Node.js 24.15 or newer (Node 24 LTS is used by CI and the Docker images). From the repository root:
+
+```bash
+npm install   # installs backend and frontend dependencies
+npm run dev   # starts the API on http://localhost:5000 and Angular on http://localhost:4200
+```
+
+If `MONGODB_URI` is not set (environment or `backend/.env`), `npm run dev` starts a local MongoDB automatically (via `mongodb-memory-server`, data kept in `backend/.mongo-data`) and seeds demo accounts on first run: `lgorewit@gmail.com` / `Password123!` (Admin) and `dev@flowmatrix.io` / `Password123!`. Press `Ctrl+C` to stop everything.
+
+Other root scripts: `npm run build`, `npm test`, `npm run seed`, `npm run dev:backend`, `npm run dev:frontend`, `npm run mail` / `npm run mail:stop` (local Mailpit SMTP server). In `backend/`, `npm run dev`, `npm run seed` and `npm run start:local` use the same local MongoDB fallback; `npm start` is the production entry point and always requires `MONGODB_URI`.
+
+### Credentials and local configuration
+
+> These credentials and settings are for **local development only**. Change the demo passwords and set real secrets before deploying anywhere public, and never commit `backend/.env` or SMTP passwords.
+
+#### Demo accounts
+
+Created by the seed script (`backend/src/scripts/seed.ts`) on the first `npm run dev`, or any time with `npm run seed` (which **deletes all users and projects** and recreates the demo data):
+
+| Role        | Name                 | Email (username)     | Password       | Permissions                                      |
+|-------------|----------------------|----------------------|----------------|--------------------------------------------------|
+| Admin       | lgorewit             | `lgorewit@gmail.com` | `Password123!` | View, create, change status and delete projects  |
+| Contributor | Dev Team Contributor | `dev@flowmatrix.io`  | `Password123!` | View, create and change project status (no delete) |
+
+The seed also creates 8 sample projects across the `Planning`, `Active`, `On-Hold` and `Completed` states. Accounts created through the **Sign up** page get the `Contributor` role.
+
+Password rules (sign-up and password reset): at least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character from `@$!%*?&#^`.
+
+#### Local URLs and ports
+
+| Service                  | URL / address                              | Notes                                                       |
+|--------------------------|--------------------------------------------|-------------------------------------------------------------|
+| Web app (Angular)        | http://localhost:4200                      | Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/projects`, `/analytics` |
+| Backend API              | http://localhost:5000/api                  | Proxied from the web app at http://localhost:4200/api        |
+| API docs (Swagger UI)    | http://localhost:5000/api/docs             | Served from `backend/src/docs/swagger.yaml`                  |
+| Local MongoDB            | `mongodb://127.0.0.1:27018/flowmatrix`     | Started by `npm run dev` when `MONGODB_URI` is unset; data in `backend/.mongo-data`; port configurable with `LOCAL_MONGO_PORT` |
+| Mailpit SMTP             | `localhost:1025`                           | Started with `npm run mail` (needs Docker running)           |
+| Mailpit inbox            | http://localhost:8025                      | Read password-reset emails here                              |
+
+API endpoints: `POST /api/auth/signup` (alias `/register`), `/login`, `/refresh`, `/forgot-password`, `/reset-password`, `/logout`; `GET/POST /api/projects`, `PATCH /api/projects/:id/status`, `DELETE /api/projects/:id` (Admin only); `GET /api/analytics`; `GET /api/activity/stream` (live events). Project, analytics and activity routes need a `Bearer` access token from `/api/auth/login`.
+
+#### SMTP settings (password-reset email)
+
+The local setup sends email to Mailpit, which catches every message instead of delivering it, so no SMTP username or password is needed. The current `backend/.env` contains:
+
+```dotenv
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+MAIL_FROM=FlowMatrix <lgorewit@gmail.com>
+```
+
+To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `dev@flowmatrix.io`), then open the email "Reset your FlowMatrix password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
+
+To deliver to real inboxes with Gmail instead, create an app password at https://myaccount.google.com/apppasswords (2-Step Verification must be on) and set:
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=lgorewit@gmail.com
+SMTP_PASS=<16-character Google app password>
+MAIL_FROM=FlowMatrix <lgorewit@gmail.com>
+```
+
+Restart `npm run dev` after editing `backend/.env`.
+
+#### Environment variables (`backend/.env`)
+
+| Variable             | Default                                   | Purpose                                                                 |
+|----------------------|-------------------------------------------|-------------------------------------------------------------------------|
+| `MONGODB_URI`        | unset (local MongoDB is started)          | MongoDB connection string; required by `npm start` and in production    |
+| `PORT`               | `5000`                                    | API port                                                                |
+| `FRONTEND_ORIGIN`    | `http://localhost:4200`                   | Allowed CORS origin and base URL for emailed reset links                |
+| `JWT_ACCESS_SECRET`  | built-in development value                | Signs access tokens (valid 15 minutes); set a strong value outside dev  |
+| `JWT_REFRESH_SECRET` | built-in development value                | Signs refresh tokens (valid 7 days, stored in an httpOnly cookie)        |
+| `SMTP_HOST`          | unset                                     | SMTP server; email is disabled when empty                               |
+| `SMTP_PORT`          | `587`                                     | SMTP port                                                               |
+| `SMTP_SECURE`        | `true` on port 465, otherwise `false`     | Use TLS from the start of the connection                                |
+| `SMTP_USER` / `SMTP_PASS` | unset                                | SMTP login, if the provider requires one                                |
+| `MAIL_FROM`          | `SMTP_USER`                               | Sender shown on emails                                                  |
+| `NODE_ENV`           | unset                                     | `production` requires `MONGODB_URI` and SMTP, and marks cookies `secure` |
+| `LOCAL_MONGO_PORT`   | `27018`                                   | Port for the automatically started local MongoDB                        |
+
+Generate JWT secrets with `openssl rand -base64 32`. Docker Compose requires `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to be set and uses its `mailpit` service for SMTP by default.
+
+#### Troubleshooting
+
+- **"Another local MongoDB (PID …) is already using …/.mongo-data"**: FlowMatrix is already running in another terminal or IDE run. Use that copy at http://localhost:4200, or stop it with `Ctrl+C` there (or the `kill <PID>` command shown) and start again.
+- **`npm run mail` fails**: start Docker Desktop first.
+- **API calls reach the wrong server**: another program may be using port 5000 (for example a local Docker registry). Stop it or set a different `PORT`, and update `frontend/proxy.conf.json` to match.
+- **Reset email never arrives**: check that Mailpit is running (http://localhost:8025 opens) and that `SMTP_HOST`/`SMTP_PORT` in `backend/.env` match it; the backend log shows SMTP errors.
+
+### Manual setup
+
 Install frontend dependencies and start the Angular application:
 
 ```bash
@@ -70,6 +169,14 @@ npm --prefix backend start
 Set the two generated values as distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values in `backend/.env`. Do not commit this local file.
 
 The API listens on port `5000` by default and requires MongoDB. Angular proxies `/api` requests to `http://localhost:5000` through `frontend/proxy.conf.json`; this proxy is for local development only. The SSR server accepts `localhost` and `127.0.0.1` by default; configure trusted production hostnames in `frontend/angular.json`. The compose file is present but is not documented as a runnable deployment configuration because its referenced container setup is incomplete.
+
+### Password reset email
+
+Configure `SMTP_HOST`, `SMTP_PORT`, and (when required by the provider) `SMTP_USER` and `SMTP_PASS` in `backend/.env` to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app. For Gmail, use `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`, and a Google app password rather than your regular account password.
+
+For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and `SMTP_SECURE=false` in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
+
+When SMTP is not configured in local development, the API logs a warning and the reset link instead of sending email. In production, a reset request fails clearly if SMTP is missing.
 
 ## Build and Tests
 
@@ -117,8 +224,3 @@ flowchart TD
     AnalytCtrl -->|$facet Aggregations| Mongo
     AuthCtrl -->|Bcrypt & Refresh Tokens| Mongo
 ```
-    Interceptors -->|Bearer JWT / API Calls| Nginx
-    Nginx -->|Reverse Proxy :5000| AuthMid
-    ProjCtrl -->|CRUD Operations| Mongo
-    AnalytCtrl -->|\$facet Aggregations| Mongo
-    AuthCtrl -->|Bcrypt & Refresh Tokens| Mongo

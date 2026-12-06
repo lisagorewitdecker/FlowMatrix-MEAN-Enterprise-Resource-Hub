@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateProjectStatus = exports.deleteProject = exports.createProject = exports.getProjects = void 0;
+const mongoose_1 = require("mongoose");
 const projectService = __importStar(require("../services/project.service"));
 const activity_routes_1 = require("../routes/activity.routes");
 const getProjects = async (req, res) => {
@@ -84,6 +85,10 @@ const deleteProject = async (req, res) => {
         res.status(200).json({ success: true, data: deletedProject });
     }
     catch (error) {
+        if (error instanceof mongoose_1.Error.CastError) {
+            res.status(400).json({ success: false, message: 'Invalid project ID' });
+            return;
+        }
         res.status(500).json({ success: false, message: 'Server Error', error });
     }
 };
@@ -112,6 +117,10 @@ const updateProjectStatus = async (req, res) => {
         res.status(200).json({ success: true, data: updated });
     }
     catch (error) {
+        if (error instanceof mongoose_1.Error.CastError) {
+            res.status(400).json({ success: false, message: 'Invalid project ID' });
+            return;
+        }
         res.status(500).json({ success: false, message: 'Server error updating status.', error });
     }
 };
