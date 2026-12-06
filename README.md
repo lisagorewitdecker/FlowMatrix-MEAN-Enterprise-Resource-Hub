@@ -60,7 +60,7 @@ npm install   # installs backend and frontend dependencies
 npm run dev   # starts the API on http://localhost:5000 and Angular on http://localhost:4200
 ```
 
-If `MONGODB_URI` is not set (environment or `backend/.env`), `npm run dev` starts a local MongoDB automatically (via `mongodb-memory-server`, data kept in `backend/.mongo-data`) and seeds demo accounts on first run: `lgorewit@gmail.com` / `Password123!` (Admin) and `prod@taktgrid.io` / `Password123!`. Press `Ctrl+C` to stop everything.
+If `MONGODB_URI` is not set (environment or `backend/.env`), `npm run dev` starts a local MongoDB automatically (via `mongodb-memory-server`, data kept in `backend/.mongo-data`) and seeds demo accounts on first run: `lgorewit@gmail.com` / `Password123!` (Admin) and `prod@taktgrid.net` / `Password123!`. Press `Ctrl+C` to stop everything.
 
 Other root scripts: `npm run build`, `npm test`, `npm run seed`, `npm run dev:backend`, `npm run dev:frontend`, `npm run mail` / `npm run mail:stop` (local Mailpit SMTP server). In `backend/`, `npm run dev`, `npm run seed` and `npm run start:local` use the same local MongoDB fallback; `npm start` is the production entry point and always requires `MONGODB_URI`.
 
@@ -75,11 +75,11 @@ Created by the seed script (`backend/src/scripts/seed.ts`) on the first `npm run
 | Role        | Name                 | Email (username)     | Password       | Permissions                                      |
 |-------------|----------------------|----------------------|----------------|--------------------------------------------------|
 | Admin       | lgorewit             | `lgorewit@gmail.com` | `Password123!` | View, create, change status and delete projects  |
-| Contributor | Dev Team Contributor | `prod@taktgrid.io`   | `Password123!` | View, create and change project status (no delete) |
+| Contributor | Dev Team Contributor | `prod@taktgrid.net`  | `Password123!` | View, create and change project status (no delete) |
 
 The seed also creates 8 sample projects across the `Planning`, `Active`, `On-Hold` and `Completed` states. Accounts created through the **Sign up** page get the `Contributor` role.
 
-Email addresses are normalized to lowercase, so `prod@TaktGrid.io` also works. Existing databases are not automatically reseeded or migrated: a previously seeded contributor continues to use its existing email until updated. Reseeding creates the new account but deletes all existing users and projects.
+Email addresses are normalized to lowercase, so `prod@TaktGrid.net` also works. Existing databases are not automatically reseeded or migrated: a previously seeded contributor continues to use `prod@taktgrid.io` or its existing email until updated. Reseeding creates the new account but deletes all existing users and projects.
 
 Password rules (sign-up and password reset): at least 8 characters with an uppercase letter, a lowercase letter, a digit and a special character from `@$!%*?&#^`.
 
@@ -98,31 +98,32 @@ API endpoints: `POST /api/auth/signup` (alias `/register`), `/login`, `/refresh`
 
 #### SMTP settings (password-reset email)
 
-The local setup sends email to Mailpit, which catches every message instead of delivering it. Mailpit does not require SMTP authentication in this configuration, so leave `SMTP_USER` and `SMTP_PASS` empty. The demo account password is for application login, not SMTP. The current `backend/.env` contains:
+For local development, Mailpit catches every message instead of delivering it. Mailpit does not require SMTP authentication in this configuration, so leave `SMTP_USER` and `SMTP_PASS` empty. The demo account password is for application login, not SMTP. To use Mailpit, configure `backend/.env` as follows:
 
 ```dotenv
 SMTP_HOST=localhost
 SMTP_PORT=1025
 SMTP_SECURE=false
+SMTP_REQUIRE_TLS=false
 SMTP_USER=
 SMTP_PASS=
 MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 ```
 
-To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.io`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
+To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.net`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
-To deliver to real inboxes with an authenticated SMTP provider, configure the provider's host and use the `prod@TaktGrid.io` account and its SMTP password:
+To deliver to real inboxes with GoDaddy Professional Email or legacy SMTP, use these settings in the environment or `backend/.env`:
 
 ```dotenv
-SMTP_HOST=<your-smtp-host>
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=prod@TaktGrid.io
-SMTP_PASS=<smtp-password>
-MAIL_FROM=TaktGrid <prod@TaktGrid.io>
+SMTP_HOST=smtpout.secureserver.net
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_REQUIRE_TLS=true
+SMTP_USER=prod@taktgrid.net
+MAIL_FROM=prod@taktgrid.net
 ```
 
-Use an account and sender address authorized by your provider; for Gmail or Google Workspace, an app password may be required. Keep the password in local environment configuration, never in the repository. Restart `npm run dev` after editing `backend/.env`.
+Supply `SMTP_PASS` through local environment configuration or your deployment's secret manager; never commit it. Use the mailbox password and an authorized sender. `SMTP_SECURE=false` starts an unencrypted connection that is upgraded with mandatory STARTTLS; it does not disable TLS. Restart the backend after changing settings. Docker Compose defaults to Mailpit; pass these variables and the secret into the Compose environment to use GoDaddy SMTP instead.
 
 #### Environment variables (`backend/.env`)
 
@@ -136,6 +137,7 @@ Use an account and sender address authorized by your provider; for Gmail or Goog
 | `SMTP_HOST`          | unset                                     | SMTP server; email is disabled when empty                               |
 | `SMTP_PORT`          | `587`                                     | SMTP port                                                               |
 | `SMTP_SECURE`        | `true` on port 465, otherwise `false`     | Use TLS from the start of the connection                                |
+| `SMTP_REQUIRE_TLS`   | `false`                                   | Require STARTTLS before sending email                                   |
 | `SMTP_USER` / `SMTP_PASS` | unset                                | SMTP login, if the provider requires one                                |
 | `MAIL_FROM`          | `SMTP_USER`                               | Sender shown on emails                                                  |
 | `NODE_ENV`           | unset                                     | `production` requires `MONGODB_URI` and SMTP, and marks cookies `secure` |
@@ -180,9 +182,9 @@ The MongoDB database name `flowmatrix` and browser storage keys `flowmatrix_toke
 
 ### Password reset email
 
-Configure `SMTP_HOST`, `SMTP_PORT`, and (when required by the provider) `SMTP_USER` and `SMTP_PASS` in `backend/.env` to send password reset links. Use `prod@TaktGrid.io` as the authenticated SMTP username when supported by your provider. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app. For Gmail, use `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`, and a Google app password rather than your regular account password.
+Configure the GoDaddy SMTP settings above and supply `SMTP_PASS` securely to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app.
 
-For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and `SMTP_SECURE=false` in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
+For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and use the Mailpit settings above in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
 
 When SMTP is not configured in local development, the API logs a warning and the reset link instead of sending email. In production, a reset request fails clearly if SMTP is missing.
 

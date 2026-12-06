@@ -32,7 +32,7 @@ async function seedDatabase(): Promise<void> {
 
   const contributor = await User.create({
     name: 'Dev Team Contributor',
-    email: 'prod@taktgrid.io',
+    email: 'prod@taktgrid.net',
     passwordHash,
     role: 'Contributor'
   });
@@ -112,7 +112,7 @@ async function seedDatabase(): Promise<void> {
   console.log('\n Seed process complete!');
   console.log('--------------------------------------------------');
   console.log('Admin Account:       lgorewit@gmail.com / Password123!');
-  console.log('Contributor Account: prod@taktgrid.io / Password123!');
+  console.log('Contributor Account: prod@taktgrid.net / Password123!');
   console.log('Projects Created:    8 projects across all 4 lifecycle states');
   console.log('--------------------------------------------------\n');
 
