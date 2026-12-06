@@ -4,6 +4,7 @@ interface SmtpConfig {
   host: string;
   port: number;
   secure: boolean;
+  requireTLS?: boolean;
   auth?: { user: string; pass: string };
   from?: string;
 }
@@ -32,6 +33,11 @@ const getSmtpConfig = (): SmtpConfig | undefined => {
     secure = secureValue === 'true';
   }
 
+  const requireTLSValue = process.env.SMTP_REQUIRE_TLS?.trim().toLowerCase();
+  if (requireTLSValue && requireTLSValue !== 'true' && requireTLSValue !== 'false') {
+    throw new Error('SMTP_REQUIRE_TLS must be either true or false.');
+  }
+
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS;
   if (Boolean(user) !== Boolean(pass)) {
@@ -42,6 +48,7 @@ const getSmtpConfig = (): SmtpConfig | undefined => {
     host,
     port,
     secure,
+    ...(requireTLSValue ? { requireTLS: requireTLSValue === 'true' } : {}),
     ...(user && pass ? { auth: { user, pass } } : {}),
     from: process.env.MAIL_FROM?.trim() || user
   };

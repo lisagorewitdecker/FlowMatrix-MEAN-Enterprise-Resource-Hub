@@ -98,12 +98,13 @@ API endpoints: `POST /api/auth/signup` (alias `/register`), `/login`, `/refresh`
 
 #### SMTP settings (password-reset email)
 
-The local setup sends email to Mailpit, which catches every message instead of delivering it. Mailpit does not require SMTP authentication in this configuration, so leave `SMTP_USER` and `SMTP_PASS` empty. The demo account password is for application login, not SMTP. The current `backend/.env` contains:
+For local development, Mailpit catches every message instead of delivering it. Mailpit does not require SMTP authentication in this configuration, so leave `SMTP_USER` and `SMTP_PASS` empty. The demo account password is for application login, not SMTP. To use Mailpit, configure `backend/.env` as follows:
 
 ```dotenv
 SMTP_HOST=localhost
 SMTP_PORT=1025
 SMTP_SECURE=false
+SMTP_REQUIRE_TLS=false
 SMTP_USER=
 SMTP_PASS=
 MAIL_FROM=TaktGrid <lgorewit@gmail.com>
@@ -111,18 +112,18 @@ MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 
 To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `prod@taktgrid.io`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
-To deliver to real inboxes with an authenticated SMTP provider, configure the provider's host and use the `prod@TaktGrid.io` account and its SMTP password:
+To deliver to real inboxes with Microsoft 365, use these settings in the environment or `backend/.env`:
 
 ```dotenv
-SMTP_HOST=<your-smtp-host>
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=prod@TaktGrid.io
-SMTP_PASS=<smtp-password>
-MAIL_FROM=TaktGrid <prod@TaktGrid.io>
+SMTP_HOST=smtp.office365.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_REQUIRE_TLS=true
+SMTP_USER=prod@taktgrid.net
+MAIL_FROM=prod@taktgrid.net
 ```
 
-Use an account and sender address authorized by your provider; for Gmail or Google Workspace, an app password may be required. Keep the password in local environment configuration, never in the repository. Restart `npm run dev` after editing `backend/.env`.
+Supply `SMTP_PASS` through local environment configuration or your deployment's secret manager; never commit it. Microsoft 365 SMTP AUTH must be enabled for the mailbox and tenant, and the sender must be authorized. `SMTP_SECURE=false` starts an unencrypted connection that is upgraded with mandatory STARTTLS; it does not disable TLS. Restart the backend after changing settings. Docker Compose defaults to Mailpit; pass these variables and the secret into the Compose environment to use Microsoft 365 instead.
 
 #### Environment variables (`backend/.env`)
 
@@ -136,6 +137,7 @@ Use an account and sender address authorized by your provider; for Gmail or Goog
 | `SMTP_HOST`          | unset                                     | SMTP server; email is disabled when empty                               |
 | `SMTP_PORT`          | `587`                                     | SMTP port                                                               |
 | `SMTP_SECURE`        | `true` on port 465, otherwise `false`     | Use TLS from the start of the connection                                |
+| `SMTP_REQUIRE_TLS`   | `false`                                   | Require STARTTLS before sending email                                   |
 | `SMTP_USER` / `SMTP_PASS` | unset                                | SMTP login, if the provider requires one                                |
 | `MAIL_FROM`          | `SMTP_USER`                               | Sender shown on emails                                                  |
 | `NODE_ENV`           | unset                                     | `production` requires `MONGODB_URI` and SMTP, and marks cookies `secure` |
@@ -180,9 +182,9 @@ The MongoDB database name `flowmatrix` and browser storage keys `flowmatrix_toke
 
 ### Password reset email
 
-Configure `SMTP_HOST`, `SMTP_PORT`, and (when required by the provider) `SMTP_USER` and `SMTP_PASS` in `backend/.env` to send password reset links. Use `prod@TaktGrid.io` as the authenticated SMTP username when supported by your provider. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app. For Gmail, use `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`, and a Google app password rather than your regular account password.
+Configure the Microsoft 365 SMTP settings above and supply `SMTP_PASS` securely to send password reset links. `SMTP_SECURE` defaults to `true` on port `465` and `false` otherwise; `MAIL_FROM` defaults to `SMTP_USER`. Set `FRONTEND_ORIGIN` to the public frontend origin so emailed links return to the correct app.
 
-For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and `SMTP_SECURE=false` in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
+For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and use the Mailpit settings above in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
 
 When SMTP is not configured in local development, the API logs a warning and the reset link instead of sending email. In production, a reset request fails clearly if SMTP is missing.
 

@@ -20,6 +20,7 @@ describe('Email Service', () => {
     delete process.env.SMTP_HOST;
     delete process.env.SMTP_PORT;
     delete process.env.SMTP_SECURE;
+    delete process.env.SMTP_REQUIRE_TLS;
     delete process.env.SMTP_USER;
     delete process.env.SMTP_PASS;
     delete process.env.MAIL_FROM;
@@ -65,5 +66,43 @@ describe('Email Service', () => {
         html: expect.stringContaining(link)
       })
     );
+  });
+
+  it('requires STARTTLS and authenticates with the configured Microsoft 365 mailbox', async () => {
+    process.env.SMTP_HOST = 'smtp.office365.com';
+    process.env.SMTP_PORT = '587';
+    process.env.SMTP_SECURE = 'false';
+    process.env.SMTP_REQUIRE_TLS = 'true';
+    process.env.SMTP_USER = 'prod@taktgrid.net';
+    process.env.SMTP_PASS = 'test-secret';
+    sendMail.mockResolvedValue({ messageId: 'message-123' });
+    MockedNodemailer.createTransport.mockReturnValue({ sendMail });
+
+    await expect(sendPasswordResetEmail('user@example.com', 'https://app.example.com/reset')).resolves.toEqual({
+      sent: true
+    });
+    expect(MockedNodemailer.createTransport).toHaveBeenCalledWith({
+      host: 'smtp.office365.com',
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: 'prod@taktgrid.net', pass: 'test-secret' }
+    });
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ from: 'prod@taktgrid.net' }));
+  });
+
+  it('rejects invalid STARTTLS settings and incomplete authentication', async () => {
+    process.env.SMTP_HOST = 'smtp.office365.com';
+    process.env.SMTP_REQUIRE_TLS = 'invalid';
+    await expect(sendPasswordResetEmail('user@example.com', 'https://app.example.com/reset')).rejects.toThrow(
+      'SMTP_REQUIRE_TLS must be either true or false.'
+    );
+
+    process.env.SMTP_REQUIRE_TLS = 'true';
+    process.env.SMTP_USER = 'prod@taktgrid.net';
+    await expect(sendPasswordResetEmail('user@example.com', 'https://app.example.com/reset')).rejects.toThrow(
+      'SMTP_USER and SMTP_PASS must both be provided'
+    );
+    expect(MockedNodemailer.createTransport).not.toHaveBeenCalled();
   });
 });
