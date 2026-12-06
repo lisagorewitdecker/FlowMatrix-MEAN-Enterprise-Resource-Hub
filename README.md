@@ -223,6 +223,5 @@ flowchart TD
     ProjCtrl -->|CRUD Operations| Mongo
     AnalytCtrl -->|$facet Aggregations| Mongo
     AuthCtrl -->|Bcrypt & Refresh Tokens| Mongo
-
-[![Netlify Status](https://api.netlify.com/api/v1/badges/aea25c91-5269-42bc-ba4c-41dff0f57388/deploy-status)](https://app.netlify.com/projects/flowmatrix-mean/deploys)
 ```
+[![Netlify Status](https://api.netlify.com/api/v1/badges/aea25c91-5269-42bc-ba4c-41dff0f57388/deploy-status)](https://app.netlify.com/projects/flowmatrix-mean/deploys)
