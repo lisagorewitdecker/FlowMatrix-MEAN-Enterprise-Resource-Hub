@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  # Publish only the Angular browser build, not the whole repository.
+  publish = "frontend/dist/frontend/browser"
+
+# Angular's server output mode emits index.csr.html as the client-side app shell
+# (prerendered pages like /login/index.html are served directly as static files).
+# Any path without a matching file falls back to the shell so client routes work.
+[[redirects]]
+  from = "/*"
+  to = "/index.csr.html"
+  status = 200
