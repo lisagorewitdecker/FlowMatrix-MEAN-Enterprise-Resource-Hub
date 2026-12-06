@@ -16,7 +16,7 @@ import { AuthService } from '../../services/auth.service';
 
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
           <div class="form-field">
-            <label for="email">Email Address</label>
+            <label for="email">dev@TaktGrid.io</label>
             <input
               id="email"
               type="email"
