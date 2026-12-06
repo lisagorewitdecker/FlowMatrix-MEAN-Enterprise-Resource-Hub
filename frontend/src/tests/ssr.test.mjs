@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
 import test from 'node:test';
 
-const application = { name: 'FlowMatrix', entry: '../../dist/frontend/server/server.mjs' };
+const application = { name: 'TaktGrid', entry: '../../dist/frontend/server/server.mjs' };
 
 test(`${application.name} SSR accepts local hosts and rejects untrusted hosts`, async () => {
   const { reqHandler } = await import(application.entry);
@@ -15,7 +15,7 @@ test(`${application.name} SSR accepts local hosts and rejects untrusted hosts`, 
       const response = await fetch(`http://${host}:${port}/login`);
       assert.equal(response.status, 200);
       const html = await response.text();
-      assert.match(html, /FlowMatrix Login/);
+      assert.match(html, /TaktGrid Login/);
       assert.doesNotMatch(html, /Hello, frontend/);
     }
 

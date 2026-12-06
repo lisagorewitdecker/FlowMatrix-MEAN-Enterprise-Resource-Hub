@@ -61,7 +61,7 @@ async function startLocalMongo() {
   if (runningPid) {
     throw new Error(
       `[local-db] Another local MongoDB (PID ${runningPid}) is already using ${dataDir}.\n` +
-        '[local-db] FlowMatrix is probably already running (http://localhost:4200) in another terminal or IDE run.\n' +
+        '[local-db] TaktGrid is probably already running (http://localhost:4200) in another terminal or IDE run.\n' +
         `[local-db] Stop that copy (Ctrl+C in its terminal, or "kill ${runningPid}") and try again.`
     );
   }

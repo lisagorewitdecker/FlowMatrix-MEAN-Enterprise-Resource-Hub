@@ -60,7 +60,7 @@ describe('Email Service', () => {
       expect.objectContaining({
         from: 'mailer@example.com',
         to: 'user@example.com',
-        subject: 'Reset your FlowMatrix password',
+        subject: 'Reset your TaktGrid password',
         text: expect.stringContaining(link),
         html: expect.stringContaining(link)
       })
