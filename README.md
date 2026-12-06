@@ -1,13 +1,15 @@
-# FlowMatrix — Projects, Analytics & KPIs, Kanban Board
+# TaktGrid
 
-FlowMatrix is an enterprise resource hub built with the MEAN stack. It brings project management, analytics and key performance indicators (KPIs), and a Kanban board together in one application.
+Pairs agile project tracking with data visualization.
+
+TaktGrid is an enterprise resource hub built with the MEAN stack. It brings project management, analytics and key performance indicators (KPIs), and a Kanban board together in one application.
 
 ## Repository Structure
 
 The repository contains two npm workspaces, `backend/` (Express + MongoDB API) and `frontend/` (Angular SSR app), plus a root `package.json` that installs and runs both together.
 
 ```text
-flowmatrix/
+repository root/
 ├── backend/
 │   ├── src/
 │   │   ├── controllers/
@@ -102,10 +104,10 @@ SMTP_PORT=1025
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASS=
-MAIL_FROM=FlowMatrix <lgorewit@gmail.com>
+MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 ```
 
-To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `dev@flowmatrix.io`), then open the email "Reset your FlowMatrix password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
+To test a reset: run `npm run mail`, open http://localhost:4200/forgot-password, enter `lgorewit@gmail.com` (or `dev@flowmatrix.io`), then open the email "Reset your TaktGrid password" at http://localhost:8025 and follow its link. Reset links are valid for **1 hour** and can be used once. If SMTP is not configured, the backend prints the reset link in its log instead (development only).
 
 To deliver to real inboxes with Gmail instead, create an app password at https://myaccount.google.com/apppasswords (2-Step Verification must be on) and set:
 
@@ -115,7 +117,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=lgorewit@gmail.com
 SMTP_PASS=<16-character Google app password>
-MAIL_FROM=FlowMatrix <lgorewit@gmail.com>
+MAIL_FROM=TaktGrid <lgorewit@gmail.com>
 ```
 
 Restart `npm run dev` after editing `backend/.env`.
@@ -141,7 +143,7 @@ Generate JWT secrets with `openssl rand -base64 32`. Docker Compose requires `JW
 
 #### Troubleshooting
 
-- **"Another local MongoDB (PID …) is already using …/.mongo-data"**: FlowMatrix is already running in another terminal or IDE run. Use that copy at http://localhost:4200, or stop it with `Ctrl+C` there (or the `kill <PID>` command shown) and start again.
+- **"Another local MongoDB (PID …) is already using …/.mongo-data"**: TaktGrid is already running in another terminal or IDE run. Use that copy at http://localhost:4200, or stop it with `Ctrl+C` there (or the `kill <PID>` command shown) and start again.
 - **`npm run mail` fails**: start Docker Desktop first.
 - **API calls reach the wrong server**: another program may be using port 5000 (for example a local Docker registry). Stop it or set a different `PORT`, and update `frontend/proxy.conf.json` to match.
 - **Reset email never arrives**: check that Mailpit is running (http://localhost:8025 opens) and that `SMTP_HOST`/`SMTP_PORT` in `backend/.env` match it; the backend log shows SMTP errors.
@@ -169,6 +171,10 @@ npm --prefix backend start
 Set the two generated values as distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values in `backend/.env`. Do not commit this local file.
 
 The API listens on port `5000` by default and requires MongoDB. Angular proxies `/api` requests to `http://localhost:5000` through `frontend/proxy.conf.json`; this proxy is for local development only. The SSR server accepts `localhost` and `127.0.0.1` by default; configure trusted production hostnames in `frontend/angular.json`. The compose file is present but is not documented as a runnable deployment configuration because its referenced container setup is incomplete.
+
+### Legacy identifiers
+
+The MongoDB database name `flowmatrix`, browser storage keys `flowmatrix_token` and `flowmatrix_user`, and seeded contributor login `dev@flowmatrix.io` retain their old names so existing data, sessions, and demo accounts remain usable. Generated build and coverage artifacts may also contain the previous name until regenerated; they are not maintained as source.
 
 ### Password reset email
 

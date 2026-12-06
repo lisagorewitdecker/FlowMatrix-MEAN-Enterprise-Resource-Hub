@@ -12,7 +12,7 @@ import { AuthService } from '../../services/auth.service';
   template: `
     <main class="login-page">
       <section class="login-card" aria-labelledby="login-heading">
-        <h1 id="login-heading" class="login-title">FlowMatrix Login</h1>
+        <h1 id="login-heading" class="login-title">TaktGrid Login</h1>
 
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
           <div class="form-field">

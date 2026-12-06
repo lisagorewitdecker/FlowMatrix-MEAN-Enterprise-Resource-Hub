@@ -76,9 +76,9 @@ export const sendPasswordResetEmail = async (to: string, link: string): Promise<
   await getTransporter(config).sendMail({
     from: config.from,
     to,
-    subject: 'Reset your FlowMatrix password',
-    text: `We received a request to reset your FlowMatrix password. Use this link to choose a new password: ${link}\n\nIf you did not request a password reset, you can ignore this email.`,
-    html: `<p>We received a request to reset your FlowMatrix password.</p><p><a href="${escapeHtml(link)}">Reset your password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`
+    subject: 'Reset your TaktGrid password',
+    text: `We received a request to reset your TaktGrid password. Use this link to choose a new password: ${link}\n\nIf you did not request a password reset, you can ignore this email.`,
+    html: `<p>We received a request to reset your TaktGrid password.</p><p><a href="${escapeHtml(link)}">Reset your password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`
   });
 
   return { sent: true };

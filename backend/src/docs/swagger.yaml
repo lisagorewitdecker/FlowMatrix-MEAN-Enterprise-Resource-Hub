@@ -1,8 +1,8 @@
 openapi: 3.0.0
 info:
-  title: FlowMatrix Enterprise API
+  title: TaktGrid Enterprise API
   version: 1.0.0
-  description: RESTful API for enterprise project portfolio tracking and analytics.
+  description: "Pairs agile project tracking with data visualization. RESTful API for enterprise project portfolio tracking and analytics."
 paths:
   /api/analytics:
     get:

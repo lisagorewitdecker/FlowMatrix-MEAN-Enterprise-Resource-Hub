@@ -16,7 +16,7 @@ import { AuthService } from '../../services/auth.service';
       <aside class="app-sidebar" aria-label="Main Navigation">
         <div>
           <div class="sidebar-brand">
-            <h1>FlowMatrix</h1>
+            <h1>TaktGrid</h1>
             <p>Enterprise Resource Hub</p>
           </div>
           <nav class="sidebar-nav">
@@ -42,7 +42,7 @@ import { AuthService } from '../../services/auth.service';
             type="button"
             (click)="logout()"
             class="signout-btn"
-            aria-label="Sign out of FlowMatrix">
+            aria-label="Sign out of TaktGrid">
             Sign Out
           </button>
         </div>

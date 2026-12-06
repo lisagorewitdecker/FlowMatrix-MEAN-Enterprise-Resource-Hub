@@ -4,7 +4,7 @@ services:
   # 2. Node.js / Express Backend Service
   backend:
     build: ./backend
-    container_name: flowmatrix_backend
+    container_name: taktgrid_backend
     ports:
       - "5000:5000"
     environment:
@@ -18,17 +18,17 @@ services:
       - SMTP_SECURE=${SMTP_SECURE:-false}
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASS=${SMTP_PASS:-}
-      - MAIL_FROM=${MAIL_FROM:-FlowMatrix <no-reply@flowmatrix.local>}
+      - MAIL_FROM=${MAIL_FROM:-TaktGrid <no-reply@taktgrid.local>}
     depends_on:
       - mongodb
       - mailpit
     networks:
-      - flowmatrix-net
+      - taktgrid-net
 
 # 3 Pass PORT to frontend in docker-compose.yml
   frontend:
     build: ./frontend
-    container_name: flowmatrix_frontend
+    container_name: taktgrid_frontend
     ports:
       - "4200:4200"
     environment:
@@ -36,29 +36,29 @@ services:
     depends_on:
       - backend
     networks:
-      - flowmatrix-net
+      - taktgrid-net
 
   mongodb:
     image: mongo:latest
-    container_name: flowmatrix_mongo
+    container_name: taktgrid_mongo
     networks:
-      - flowmatrix-net
+      - taktgrid-net
     volumes:
       - mongo_data:/data/db
 
   # Local SMTP sink: catches every email the backend sends. Inbox: http://localhost:8025
   mailpit:
     image: axllent/mailpit:latest
-    container_name: flowmatrix_mailpit
+    container_name: taktgrid_mailpit
     restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
     networks:
-      - flowmatrix-net
+      - taktgrid-net
 
 networks:
-  flowmatrix-net:
+  taktgrid-net:
     driver: bridge
 
 volumes:
