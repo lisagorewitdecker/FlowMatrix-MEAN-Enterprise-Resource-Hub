@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './components/login/login.component';
 import { SignupComponent } from './auth/signup/signup-component';
-import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
+// import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './auth/reset-password/reset-password.component';
 import { MainLayoutComponent } from './components/layout/main-layout.component';
 import { ProjectDashboardComponent } from './components/project-dashboard/project-dashboard.component';
@@ -12,9 +12,8 @@ export const routes: Routes = [
   // Public auth routes
   { path: 'login', component: LoginComponent },
   { path: 'signup', component: SignupComponent },
-  { path: 'forgot-password', component: ForgotPasswordComponent },
+  { path: 'forgot-password', loadComponent: () => import('./auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent) },
   { path: 'reset-password', component: ResetPasswordComponent },
-
   // Protected application routes
   {
     path: '',

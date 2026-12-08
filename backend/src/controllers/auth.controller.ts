@@ -1,338 +1,239 @@
-import type { Request, Response } from 'express';
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
+import { CookieOptions, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { User, IUser } from '../models/User.model';
+import jwt from 'jsonwebtoken';
+import { User } from '../models/User.model';
 import { isEmailConfigured, sendPasswordResetEmail } from '../services/email.service';
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'access_secret';
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'super_secret_refresh_key_change_me';
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^]).{8,}$/;
+const PASSWORD_RULES_MESSAGE =
+  'Password must be at least 8 characters long and include uppercase, lowercase, a number, and a special character (@$!%*?&#^).';
+const FORGOT_PASSWORD_MESSAGE = 'If an account exists with this email, a password reset link has been generated.';
+const REFRESH_COOKIE_NAME = 'refreshToken';
+const BCRYPT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Password complexity: 8+ characters, at least 1 uppercase, 1 lowercase, 1 digit, 1 special character
-const isStrongPassword = (password: string): boolean => {
-  if (!password || typeof password !== 'string') return false;
-  const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^])[A-Za-z\d@$!%*?&#^]{8,}$/;
-  return regex.test(password);
-};
+type TokenUser = { _id: unknown; email: string; role: string };
 
-// 1. SIGNUP / REGISTER
-export const signup = async (req: Request, res: Response): Promise<Response> => {
-  try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-      return res.status(400).json({ success: false, message: 'Email and password are required.' });
-    }
+const accessSecret = (): string => process.env.JWT_ACCESS_SECRET || 'access_secret';
+const refreshSecret = (): string => process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+const hashRefreshToken = (token: string): string => crypto.createHash('sha256').update(token).digest('hex');
 
-    const { email, password, name } = req.body;
+function refreshTokenMatches(token: string, storedHash: string): boolean {
+  if (!/^[a-f0-9]{64}$/.test(storedHash)) return false;
+  return crypto.timingSafeEqual(Buffer.from(hashRefreshToken(token), 'hex'), Buffer.from(storedHash, 'hex'));
+}
 
-    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
-      return res.status(400).json({ success: false, message: 'Email and password are required.' });
-    }
+const refreshCookieOptions = (): CookieOptions => ({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/'
+});
 
-    if (!isStrongPassword(password)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.'
-      });
-    }
+function signAccessToken(user: TokenUser): string {
+  return jwt.sign(
+    { userId: String(user._id), email: user.email, role: user.role },
+    accessSecret(),
+    { expiresIn: '15m' }
+  );
+}
 
-    const normalizedEmail = email.toLowerCase().trim();
-    const existingUser = await User.findOne({ email: normalizedEmail });
+function signRefreshToken(user: TokenUser): string {
+  return jwt.sign({ userId: String(user._id) }, refreshSecret(), { expiresIn: '7d' });
+}
 
-    if (existingUser) {
-      return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
-    }
+function frontendOrigin(): string {
+  const configured = (process.env.FRONTEND_ORIGIN || '').split(',')[0].trim();
+  return (configured || 'http://localhost:4200').replace(/\/+$/, '');
+}
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const defaultName = (name && typeof name === 'string' && name.trim()) || normalizedEmail.split('@')[0];
+function toPublicUser(user: { _id: unknown; name?: string; email: string; role: string }) {
+  return { id: user._id, name: user.name, email: user.email, role: user.role };
+}
 
-    const user: IUser = await User.create({
-      name: defaultName,
-      email: normalizedEmail,
-      passwordHash,
-      role: 'Contributor'
-    });
+// POST /api/auth/signup and POST /api/auth/register
+export async function signup(req: Request, res: Response) {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  const password = String(req.body?.password || '');
 
-    return res.status(201).json({
-      success: true,
-      message: 'User registered successfully.',
-      userId: user._id,
-      user: {
-        id: user._id,
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        role: user.role
-      }
-    });
-  } catch (err: any) {
-    console.error('Signup error:', err);
-    return res.status(500).json({ success: false, message: 'Server error during signup.', error: err.message });
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Email and password are required.' });
   }
-};
+
+  if (!PASSWORD_REGEX.test(password)) {
+    return res.status(400).json({ success: false, message: PASSWORD_RULES_MESSAGE });
+  }
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
+  }
+
+  const name = String(req.body?.name || '').trim() || email.split('@')[0];
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const user = await User.create({ name, email, passwordHash, role: 'Contributor' });
+
+  return res.status(201).json({
+    success: true,
+    message: 'Account created successfully.',
+    userId: user._id,
+    user: toPublicUser(user)
+  });
+}
 
 export const register = signup;
 
-// 2. LOGIN
+// POST /api/auth/login
+export async function login(req: Request, res: Response) {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  const password = String(req.body?.password || '');
 
-export const login = async (req: Request, res: Response): Promise<Response> => {
-  try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-      return res.status(400).json({ success: false, message: 'Email and password are required.' });
-    }
-
-    const { email, password } = req.body;
-
-    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
-      return res.status(400).json({ success: false, message: 'Email and password are required.' });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash +password');
-
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
-    }
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
-    }
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
-    }
-
-    const tokenPayload = {
-      id: user._id,
-      userId: user._id,
-      email: user.email,
-      role: user.role,
-      name: user.name
-    };
-
-    const accessToken = jwt.sign(tokenPayload, ACCESS_SECRET, { expiresIn: '15m' });
-    const refreshToken = jwt.sign(tokenPayload, REFRESH_SECRET, {
-      expiresIn: '7d',
-      jwtid: crypto.randomBytes(16).toString('hex')
-    });
-
-    user.refreshToken = refreshToken;
-    await user.save();
-
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Login successful.',
-      accessToken,
-      token: accessToken,
-      user: {
-        id: user._id,
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        role: user.role
-      }
-    });
-  } catch (err: any) {
-    console.error('Login error:', err);
-    return res.status(500).json({ success: false, message: 'Server error during login.', error: err.message });
+  // Fail fast with 400 before touching the database
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Email and password are required.' });
   }
 
-};
+  const user = await User.findOne({ email }).select('+refreshToken');
+  if (!user || !(await user.comparePassword(password))) {
+    return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+  }
 
-// 3. REFRESH TOKEN
-export const refresh = async (req: Request, res: Response): Promise<Response> => {
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  user.refreshToken = hashRefreshToken(refreshToken);
+  await user.save();
+
+  res.cookie(REFRESH_COOKIE_NAME, refreshToken, { ...refreshCookieOptions(), maxAge: REFRESH_TOKEN_TTL_MS });
+
+  return res.status(200).json({ success: true, accessToken, user: toPublicUser(user) });
+}
+
+// POST /api/auth/refresh
+export async function refresh(req: Request, res: Response) {
+  const token = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Refresh token not found.' });
+  }
+
   try {
-    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+    const decoded = jwt.verify(String(token), refreshSecret()) as jwt.JwtPayload & { userId?: string; id?: string };
+    const userId = decoded.userId ?? decoded.id ?? decoded.sub;
+    const user = userId ? await User.findById(userId).select('+refreshToken') : null;
 
-    if (typeof refreshToken !== 'string' || !refreshToken) {
-      return res.status(401).json({ success: false, message: 'Refresh token not found.' });
-    }
-
-    let decoded: jwt.JwtPayload;
-    try {
-      decoded = jwt.verify(refreshToken, REFRESH_SECRET) as jwt.JwtPayload;
-    } catch {
+    if (!user || !user.refreshToken || !refreshTokenMatches(String(token), user.refreshToken)) {
       return res.status(401).json({ success: false, message: 'Invalid or expired refresh token.' });
     }
 
-    const userId = decoded.id || decoded.userId;
-    if (typeof userId !== 'string') {
-      return res.status(401).json({ success: false, message: 'Invalid refresh token.' });
-    }
-
-    const user = await User.findById(userId);
-
-    if (!user || user.refreshToken !== refreshToken) {
-      return res.status(401).json({ success: false, message: 'Invalid refresh token.' });
-    }
-
-    const tokenPayload = {
-      id: user._id,
-      userId: user._id,
-      email: user.email,
-      role: user.role,
-      name: user.name
-    };
-
-    const newAccessToken = jwt.sign(tokenPayload, ACCESS_SECRET, { expiresIn: '15m' });
-
-    return res.status(200).json({
-      success: true,
-      accessToken: newAccessToken,
-      token: newAccessToken
-    });
-  } catch (err: any) {
-    console.error('Refresh token error:', err);
-    return res.status(500).json({ success: false, message: 'Server error during token refresh.', error: err.message });
+    return res.status(200).json({ success: true, accessToken: signAccessToken(user) });
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid or expired refresh token.' });
   }
-};
+}
 
-// 4. FORGOT PASSWORD
-export const forgotPassword = async (req: Request, res: Response): Promise<Response> => {
-  try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-      return res.status(400).json({ success: false, message: 'Email address is required.' });
-    }
-
-    const { email } = req.body;
-
-    if (typeof email !== 'string' || !email.trim()) {
-      return res.status(400).json({ success: false, message: 'Email address is required.' });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const user = await User.findOne({ email: normalizedEmail });
-
-    // Always respond with 200 to prevent account enumeration
-    if (!user) {
-      return res.status(200).json({
-        success: true,
-        message: 'If an account exists with this email, a password reset link has been generated.'
-      });
-    }
-
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-    user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour expiry
-    await user.save();
-
-    const frontendOrigin = (process.env.FRONTEND_ORIGIN?.split(',')[0].trim() || 'http://localhost:4200').replace(
-      /\/+$/,
-      ''
-    );
-    const resetLink = `${frontendOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
-
+// POST /api/auth/logout
+export async function logout(req: Request, res: Response) {
+  const token = req.cookies?.[REFRESH_COOKIE_NAME];
+  if (token) {
     try {
-      if (isEmailConfigured()) {
-        const { sent } = await sendPasswordResetEmail(normalizedEmail, resetLink);
-        if (!sent) throw new Error('Email service did not send the password reset message.');
-      } else if (process.env.NODE_ENV === 'production') {
-        throw new Error('SMTP is not configured.');
-      } else {
-        console.warn('[Password Reset] SMTP is not configured; reset link is available in the backend log for local development only.');
-        console.log(`[Password Reset Link]: ${resetLink}`);
+      const decoded = jwt.verify(String(token), refreshSecret()) as jwt.JwtPayload & { userId?: string; id?: string };
+      const userId = decoded.userId ?? decoded.id ?? decoded.sub;
+      if (userId) {
+        await User.findByIdAndUpdate(userId, { $unset: { refreshToken: '' } });
       }
-    } catch (emailError) {
-      user.resetPasswordToken = undefined;
-      user.resetPasswordExpires = undefined;
-      try {
-        await user.save();
-      } catch (cleanupError) {
-        console.error('Failed to clear reset token after email delivery failure:', cleanupError);
-      }
-      console.error(
-        'Password reset email delivery failed:',
-        emailError instanceof Error ? emailError.message : 'Unknown SMTP error.'
-      );
-return res.status(500).json({
-        success: false,
-        message: 'Unable to send password reset email. Please try again later.'
-      });
+    } catch {
+      // Ignore invalid or expired tokens during logout
     }
-
-    return res.status(200).json({
-      success: true,
-      message: 'If an account exists with this email, a password reset link has been generated.'
-    });
-  } catch (err: any) {
-    console.error('Forgot password error:', err);
-    return res.status(500).json({ success: false, message: 'Error generating reset token.', error: err.message });
   }
-};
 
-// 5. RESET PASSWORD
-export const resetPassword = async (req: Request, res: Response): Promise<Response> => {
-  try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-      return res.status(400).json({ success: false, message: 'Token and new password are required.' });
-    }
+  res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions());
+  return res.status(200).json({ success: true, message: 'Logged out successfully.' });
+}
 
-    const { token, newPassword } = req.body;
+// POST /api/auth/forgot-password
+export async function forgotPassword(req: Request, res: Response) {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email address is required.' });
+  }
 
-    if (typeof token !== 'string' || !token || typeof newPassword !== 'string' || !newPassword) {
-      return res.status(400).json({ success: false, message: 'Token and new password are required.' });
-    }
+  const user = await User.findOne({ email });
+  // Always return the same response for unknown emails to prevent enumeration
+  if (!user) {
+    return res.status(200).json({ success: true, message: FORGOT_PASSWORD_MESSAGE });
+  }
 
-    if (!isStrongPassword(newPassword)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password must be at least 8 characters long and include an uppercase letter, lowercase letter, number, and special character.'
-      });
-    }
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+  user.resetPasswordExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+  await user.save();
 
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-    const user = await User.findOne({
-      resetPasswordToken: hashedToken,
-      resetPasswordExpires: { $gt: new Date() }
-    });
+  const resetLink = `${frontendOrigin()}/reset-password?token=${rawToken}`;
 
-    if (!user) {
-      return res.status(400).json({ success: false, message: 'Token is invalid or has expired.' });
-    }
-
-    user.passwordHash = await bcrypt.hash(newPassword, 12);
-    user.refreshToken = undefined;
+  const clearResetToken = async (): Promise<void> => {
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
     await user.save();
+  };
 
-    return res.status(200).json({
-      success: true,
-      message: 'Password reset successful. You can now log in.'
-    });
-  } catch (err: any) {
-    console.error('Reset password error:', err);
-    return res.status(500).json({ success: false, message: 'Error resetting password.', error: err.message });
-  }
-};
+  const respondToEmailFailure = async (error: unknown): Promise<Response> => {
+    console.error('Password reset email delivery failed:', error);
+    try {
+      await clearResetToken();
+    } catch (error) {
+      console.error('Failed to clear password reset token after email delivery failure:', error);
+    }
+    return res.status(200).json({ success: true, message: FORGOT_PASSWORD_MESSAGE });
+  };
 
-// 6. LOGOUT
-export const logout = async (req: Request, res: Response): Promise<Response> => {
-  const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
-
-  try {
-    if (typeof refreshToken === 'string' && refreshToken) {
-      await User.updateOne({ refreshToken }, { $unset: { refreshToken: 1 } });
+  if (!isEmailConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      return respondToEmailFailure(new Error('SMTP is not configured.'));
     }
 
-    res.clearCookie('refreshToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax'
-    });
-    return res.status(200).json({ success: true, message: 'Logged out successfully.' });
-  } catch (err: any) {
-    console.error('Logout error:', err);
-    res.clearCookie('refreshToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax'
-    });
-    return res.status(500).json({ success: false, message: 'Server error during logout.', error: err.message });
+    console.warn('SMTP is not configured; logging the password reset link for local development.');
+    console.log(`[Password Reset Link]: ${resetLink}`);
+    return res.status(200).json({ success: true, message: FORGOT_PASSWORD_MESSAGE });
   }
-};
+
+  try {
+    await sendPasswordResetEmail(user.email, resetLink);
+  } catch (error) {
+    return respondToEmailFailure(error);
+  }
+
+  return res.status(200).json({ success: true, message: FORGOT_PASSWORD_MESSAGE });
+}
+
+// POST /api/auth/reset-password
+export async function resetPassword(req: Request, res: Response) {
+  const token = String(req.body?.token || '').trim();
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (!token || !newPassword) {
+    return res.status(400).json({ success: false, message: 'Token and new password are required.' });
+  }
+
+  if (!PASSWORD_REGEX.test(newPassword)) {
+    return res.status(400).json({ success: false, message: PASSWORD_RULES_MESSAGE });
+  }
+
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: new Date() }
+  });
+
+  if (!user) {
+    return res.status(400).json({ success: false, message: 'Token is invalid or has expired.' });
+  }
+
+  // Single-use: store the new hash and invalidate the reset token
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+
+  return res.status(200).json({ success: true, message: 'Password updated successfully. You can now log in.' });
+}
