@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 /// <reference types="jest" />
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -44,6 +45,8 @@ const MockedEmail = { isEmailConfigured, sendPasswordResetEmail } as unknown as 
   isEmailConfigured: AnyMock;
   sendPasswordResetEmail: AnyMock;
 };
+
+const hashToken = (token: string): string => crypto.createHash('sha256').update(token).digest('hex');
 
 describe('Auth Controller Unit Tests', () => {
   let mockReq: Partial<Request>;
@@ -223,6 +226,7 @@ describe('Auth Controller Unit Tests', () => {
       expect(MockedUser.findOne).toHaveBeenCalledWith({ email: 'prod@taktgrid.net' });
       expect(mockUser.comparePassword).toHaveBeenCalledWith('Password123!');
       expect(mockUser.save).toHaveBeenCalled();
+      expect(mockUser.refreshToken).toBe(hashToken('mock_refresh_token'));
       expect(mockRes.cookie).toHaveBeenCalledWith(
         'refreshToken',
         'mock_refresh_token',
@@ -271,12 +275,14 @@ describe('Auth Controller Unit Tests', () => {
     it('should issue a new access token when given a valid refresh token', async () => {
       mockReq = { cookies: { refreshToken: 'valid_refresh_token' } };
       MockedJwt.verify.mockReturnValue({ id: 'user_456' });
-      MockedUser.findById.mockResolvedValue({
-        _id: 'user_456',
-        email: 'alex@company.com',
-        role: 'Manager',
-        name: 'Alex',
-        refreshToken: 'valid_refresh_token'
+      MockedUser.findById.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          _id: 'user_456',
+          email: 'alex@company.com',
+          role: 'Manager',
+          name: 'Alex',
+          refreshToken: hashToken('valid_refresh_token')
+        })
       });
       MockedJwt.sign.mockReturnValue('new_access_token');
 
@@ -285,6 +291,26 @@ describe('Auth Controller Unit Tests', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({ success: true, accessToken: 'new_access_token' })
+      );
+    });
+
+    it('should reject a raw or mismatched token stored in the database', async () => {
+      mockReq = { cookies: { refreshToken: 'valid_refresh_token' } };
+      MockedJwt.verify.mockReturnValue({ id: 'user_456' });
+      MockedUser.findById.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          _id: 'user_456',
+          email: 'alex@company.com',
+          role: 'Manager',
+          refreshToken: 'valid_refresh_token'
+        })
+      });
+
+      await refresh(mockReq as Request, mockRes as Response);
+
+      expect(mockRes.status).toHaveBeenCalledWith(401);
+      expect(mockRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({ success: false, message: 'Invalid or expired refresh token.' })
       );
     });
   });
@@ -375,7 +401,7 @@ describe('Auth Controller Unit Tests', () => {
       logSpy.mockRestore();
     });
 
-    it('should clear the reset token and return 500 when email delivery fails', async () => {
+    it('should clear the reset token and return generic success when email delivery fails', async () => {
       mockReq = { body: { email: 'user@example.com' } };
       const mockUser = {
         email: 'user@example.com',
@@ -394,17 +420,17 @@ describe('Auth Controller Unit Tests', () => {
       expect(mockUser.resetPasswordToken).toBeUndefined();
       expect(mockUser.resetPasswordExpires).toBeUndefined();
       expect(mockUser.save).toHaveBeenCalledTimes(2);
-      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          success: false,
-          message: 'Unable to send password reset email. Please try again later.'
+          success: true,
+          message: 'If an account exists with this email, a password reset link has been generated.'
         })
       );
       errorSpy.mockRestore();
     });
 
-    it('should fail without SMTP in production and clear the reset token', async () => {
+    it('should return generic success without SMTP in production and clear the reset token', async () => {
       mockReq = { body: { email: 'user@example.com' } };
       const mockUser = {
         email: 'user@example.com',
@@ -428,7 +454,13 @@ describe('Auth Controller Unit Tests', () => {
       expect(mockUser.resetPasswordToken).toBeUndefined();
       expect(mockUser.resetPasswordExpires).toBeUndefined();
       expect(MockedEmail.sendPasswordResetEmail).not.toHaveBeenCalled();
-      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          success: true,
+          message: 'If an account exists with this email, a password reset link has been generated.'
+        })
+      );
       errorSpy.mockRestore();
     });
   });

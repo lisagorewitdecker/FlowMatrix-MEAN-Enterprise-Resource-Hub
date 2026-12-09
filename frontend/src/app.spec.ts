@@ -34,12 +34,14 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('Hello, frontend');
   });
 
-  it('routes login and guarded layout with nested project and analytics routes', () => {
+  it('routes login and guarded layout with nested project and analytics routes', async () => {
     const layoutRoute = routes.find((route) => route.path === '');
 
     expect(routes.find((route) => route.path === 'login')?.component).toBe(LoginComponent);
     expect(routes.find((route) => route.path === 'signup')?.component).toBe(SignupComponent);
-    expect(routes.find((route) => route.path === 'forgot-password')?.component).toBe(ForgotPasswordComponent);
+    const forgotPasswordRoute = routes.find((route) => route.path === 'forgot-password');
+    expect(forgotPasswordRoute?.loadComponent).toBeTypeOf('function');
+    await expect(forgotPasswordRoute!.loadComponent!()).resolves.toBe(ForgotPasswordComponent);
     expect(routes.find((route) => route.path === 'reset-password')?.component).toBe(ResetPasswordComponent);
     expect(layoutRoute?.component).toBe(MainLayoutComponent);
     expect(layoutRoute?.canActivate).toContain(authGuard);
