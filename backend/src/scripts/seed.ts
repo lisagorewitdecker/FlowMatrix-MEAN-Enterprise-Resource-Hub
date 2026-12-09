@@ -10,7 +10,7 @@ import { User } from '../models/User.model';
 import { Project } from '../models/Project.model';
 
 const MONGO_URI =
-  process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://mongodb:27017/flowmatrix';
+  process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://mongodb:27017/taktgrid';
 
 async function seedDatabase(): Promise<void> {
   console.log(' Connecting to MongoDB at:', MONGO_URI);
