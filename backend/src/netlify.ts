@@ -17,11 +17,11 @@ type FunctionResponse = {
   body: string;
 };
 
-function serviceUnavailable(): FunctionResponse {
+function serviceUnavailable(message: string): FunctionResponse {
   return {
     statusCode: 503,
     headers: { 'content-type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ success: false, message: 'The API database is unavailable. Please try again later.' })
+    body: JSON.stringify({ success: false, message })
   };
 }
 
@@ -51,17 +51,36 @@ function normalizeFunctionPath(event: object): object {
 }
 
 export async function handler(event: object, context: object): Promise<FunctionResponse> {
-  assertProductionJwtSecrets();
+  try {
+    assertProductionJwtSecrets();
+  } catch (error) {
+    console.error('Netlify Function configuration error:', error);
+    return serviceUnavailable('The API is temporarily unavailable. Please try again later.');
+  }
 
   const mongoUri = process.env.MONGODB_URI?.trim();
-  if (!mongoUri) return serviceUnavailable();
+  if (!mongoUri) {
+    return serviceUnavailable('The API database is unavailable. Please try again later.');
+  }
 
   try {
     await connectToDatabase(mongoUri);
   } catch (error) {
     console.error('Netlify Function could not connect to MongoDB:', error);
-    return serviceUnavailable();
+    return serviceUnavailable('The API database is unavailable. Please try again later.');
   }
 
-  return await expressHandler(normalizeFunctionPath(event), context) as FunctionResponse;
+  try {
+    return await expressHandler(normalizeFunctionPath(event), context) as FunctionResponse;
+  } catch (error) {
+    console.error('Netlify Function request failed:', error);
+    return {
+      statusCode: 500,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        success: false,
+        message: 'An unexpected API error occurred. Please try again later.'
+      })
+    };
+  }
 }

@@ -154,7 +154,7 @@ In Netlify, set these variables with the **Functions** scope enabled:
 | `MONGODB_URI` | MongoDB Atlas connection string; required for API requests |
 | `JWT_ACCESS_SECRET` | Unique random signing secret, at least 32 characters |
 | `JWT_REFRESH_SECRET` | A different unique random signing secret, at least 32 characters |
-| `FRONTEND_ORIGIN` | The deployed site origin, such as `https://takt-grid.netlify.app` |
+| `FRONTEND_ORIGIN` | The deployed site origin, such as `https://taktgrid.net` |
 | `NODE_ENV` | Set to `production` for Functions only |
 
 To send password-reset emails, also set the `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` variables. Keep `SMTP_PASS` and the database URI in Netlify's environment settings, never in the repository. Do not set `NODE_ENV=production` for the build scope because that can cause npm to omit build dependencies. Generate both JWT secrets separately with `openssl rand -base64 32`.
