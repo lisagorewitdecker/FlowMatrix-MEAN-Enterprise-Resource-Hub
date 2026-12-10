@@ -106,7 +106,7 @@ async function main() {
       throw new Error('MONGODB_URI environment variable is required.');
     }
     mongoServer = await startLocalMongo();
-    env.MONGODB_URI = `${mongoServer.getUri().replace(/\/$/, '')}/flowmatrix`;
+    env.MONGODB_URI = `${mongoServer.getUri().replace(/\/$/, '')}/taktgrid`;
     console.log(`[local-db] MongoDB ready at ${env.MONGODB_URI}`);
 
     const isSeedCommand = args.some((arg) => arg.endsWith('seed.ts'));

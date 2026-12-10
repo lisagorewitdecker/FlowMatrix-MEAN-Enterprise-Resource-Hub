@@ -90,7 +90,7 @@ Password rules (sign-up and password reset): at least 8 characters with an upper
 | Web app (Angular)        | http://localhost:4200                      | Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/projects`, `/analytics` |
 | Backend API              | http://localhost:5000/api                  | Proxied from the web app at http://localhost:4200/api        |
 | API docs (Swagger UI)    | http://localhost:5000/api/docs             | Served from `backend/src/docs/swagger.yaml`                  |
-| Local MongoDB            | `mongodb://127.0.0.1:27018/flowmatrix`     | Started by `npm run dev` when `MONGODB_URI` is unset; data in `backend/.mongo-data`; port configurable with `LOCAL_MONGO_PORT` |
+| Local MongoDB            | `mongodb://127.0.0.1:27018/taktgrid`       | Started by `npm run dev` when `MONGODB_URI` is unset; data in `backend/.mongo-data`; port configurable with `LOCAL_MONGO_PORT` |
 | Mailpit SMTP             | `localhost:1025`                           | Started with `npm run mail` (needs Docker running)           |
 | Mailpit inbox            | http://localhost:8025                      | Read password-reset emails here                              |
 
@@ -196,7 +196,7 @@ The API listens on port `5000` by default and requires MongoDB. Angular proxies 
 
 ### Legacy identifiers
 
-The MongoDB database name `flowmatrix` and browser storage keys `flowmatrix_token` and `flowmatrix_user` retain their old names so existing data and sessions remain usable. Previously seeded contributor accounts may still use `dev@flowmatrix.io`, as described above. Generated build and coverage artifacts may also contain the previous name until regenerated; they are not maintained as source.
+The browser storage keys `flowmatrix_token` and `flowmatrix_user` retain their old names so existing sessions remain usable. Previously seeded contributor accounts may still use `dev@flowmatrix.io`, as described above.
 
 ### Password reset email
 

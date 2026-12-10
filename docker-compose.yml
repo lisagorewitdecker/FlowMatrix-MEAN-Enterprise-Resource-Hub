@@ -9,7 +9,7 @@ services:
       - "5000:5000"
     environment:
       - PORT=5000
-      - MONGODB_URI=mongodb://mongodb:27017/flowmatrix
+      - MONGODB_URI=mongodb://mongodb:27017/taktgrid
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:4200}
       - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET to a strong unique secret}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET to a strong unique secret}
