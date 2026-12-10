@@ -16,17 +16,6 @@
   status = 200
   force = true
 
-  to = "/api/:splat"
-  status = 404
-  force = true
-
-# When the backend is deployed, replace the API 404 rule above with this proxy:
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://<backend>/api/:splat"
-#   status = 200
-#   force = true
-
 [[redirects]]
   from = "/*"
   to = "/index.csr.html"
