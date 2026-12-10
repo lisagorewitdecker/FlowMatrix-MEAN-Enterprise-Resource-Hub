@@ -84,6 +84,28 @@ header p {
   margin: 0.25rem 0 0;
 }
 
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 1.25rem;
+}
+
+.page-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #818cf8;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin: 0.35rem 0 0;
+}
+
 /* Dashboard Content Area */
 main {
   flex: 1;

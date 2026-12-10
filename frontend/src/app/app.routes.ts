@@ -1,11 +1,7 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './components/login/login.component';
 import { SignupComponent } from './auth/signup/signup-component';
-// import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './auth/reset-password/reset-password.component';
-import { MainLayoutComponent } from './components/layout/main-layout.component';
-import { ProjectDashboardComponent } from './components/project-dashboard/project-dashboard.component';
-import { AnalyticsComponent } from './components/analytics/analytics.component';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
@@ -17,11 +13,11 @@ export const routes: Routes = [
   // Protected application routes
   {
     path: '',
-    component: MainLayoutComponent,
+    loadComponent: () => import('./components/layout/main-layout.component').then(m => m.MainLayoutComponent),
     canActivate: [authGuard],
     children: [
-      { path: 'projects', component: ProjectDashboardComponent },
-      { path: 'analytics', component: AnalyticsComponent },
+      { path: 'projects', loadComponent: () => import('./components/project-dashboard/project-dashboard.component').then(m => m.ProjectDashboardComponent) },
+      { path: 'analytics', loadComponent: () => import('./components/analytics/analytics.component').then(m => m.AnalyticsComponent) },
       { path: '', redirectTo: 'projects', pathMatch: 'full' }
     ]
   },
