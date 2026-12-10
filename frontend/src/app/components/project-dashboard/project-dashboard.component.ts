@@ -12,10 +12,10 @@ import { KanbanBoardComponent } from '../kanban-board/kanban-board.component';
   template: `
     <div class="dashboard-root">
       <!-- Section Header -->
-      <header class="dashboard-header">
+      <header class="page-header">
         <div>
           <h2 class="page-title">Projects Hub</h2>
-          <p class="page-sub">Track delivery phases, budget allocations, and status velocity.</p>
+          <p class="page-subtitle">Track delivery phases, budget allocations, and status velocity.</p>
         </div>
 
         <div class="actions-group">
@@ -180,26 +180,6 @@ import { KanbanBoardComponent } from '../kanban-board/kanban-board.component';
       display: flex;
       flex-direction: column;
       gap: 1.75rem;
-    }
-
-    .dashboard-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 1.25rem;
-    }
-    .page-title {
-      font-size: 1.85rem;
-      font-weight: 800;
-      color: #818cf8;
-      margin: 0;
-      letter-spacing: -0.025em;
-    }
-    .page-sub {
-      color: #94a3b8;
-      font-size: 0.9rem;
-      margin: 0.35rem 0 0;
     }
 
     .actions-group {

@@ -43,9 +43,14 @@ describe('App', () => {
     expect(forgotPasswordRoute?.loadComponent).toBeTypeOf('function');
     await expect(forgotPasswordRoute!.loadComponent!()).resolves.toBe(ForgotPasswordComponent);
     expect(routes.find((route) => route.path === 'reset-password')?.component).toBe(ResetPasswordComponent);
-    expect(layoutRoute?.component).toBe(MainLayoutComponent);
+    expect(layoutRoute?.loadComponent).toBeTypeOf('function');
+    await expect(layoutRoute!.loadComponent!()).resolves.toBe(MainLayoutComponent);
     expect(layoutRoute?.canActivate).toContain(authGuard);
-    expect(layoutRoute?.children?.find((route) => route.path === 'projects')?.component).toBe(ProjectDashboardComponent);
-    expect(layoutRoute?.children?.find((route) => route.path === 'analytics')?.component).toBe(AnalyticsComponent);
+    const projectsRoute = layoutRoute?.children?.find((route) => route.path === 'projects');
+    expect(projectsRoute?.loadComponent).toBeTypeOf('function');
+    await expect(projectsRoute!.loadComponent!()).resolves.toBe(ProjectDashboardComponent);
+    const analyticsRoute = layoutRoute?.children?.find((route) => route.path === 'analytics');
+    expect(analyticsRoute?.loadComponent).toBeTypeOf('function');
+    await expect(analyticsRoute!.loadComponent!()).resolves.toBe(AnalyticsComponent);
   });
 });

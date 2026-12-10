@@ -30,10 +30,10 @@ export interface StatusMetric {
   template: `
     <div class="analytics-root">
       <!-- Header -->
-      <header class="analytics-header">
+      <header class="page-header">
         <div>
-          <h2 id="analytics-title" class="title">Executive Analytics & KPIs</h2>
-          <p class="subtitle">Real-time portfolio capital allocation, project velocity, and status telemetry.</p>
+          <h2 id="analytics-title" class="page-title">Executive Analytics & KPIs</h2>
+          <p class="page-subtitle">Real-time portfolio capital allocation, project velocity, and status telemetry.</p>
         </div>
         <button
           type="button"
@@ -194,28 +194,6 @@ export interface StatusMetric {
       display: flex;
       flex-direction: column;
       gap: 2rem;
-    }
-
-    .analytics-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 1.25rem;
-    }
-
-    .title {
-      font-size: 1.85rem;
-      font-weight: 800;
-      color: #818cf8;
-      margin: 0;
-      letter-spacing: -0.025em;
-    }
-
-    .subtitle {
-      color: #94a3b8;
-      font-size: 0.9rem;
-      margin: 0.35rem 0 0;
     }
 
     .refresh-btn {
