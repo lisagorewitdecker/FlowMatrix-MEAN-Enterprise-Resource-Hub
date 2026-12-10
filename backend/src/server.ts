@@ -18,6 +18,18 @@ export async function startServer(): Promise<Server> {
   }
 
   assertProductionJwtSecrets();
+  if (process.env.NODE_ENV === 'production') {
+    const jwtSecrets = [
+      ['JWT_ACCESS_SECRET', process.env.JWT_ACCESS_SECRET, 'access_secret'],
+      ['JWT_REFRESH_SECRET', process.env.JWT_REFRESH_SECRET, 'refresh_secret']
+    ] as const;
+
+    for (const [name, secret, defaultSecret] of jwtSecrets) {
+      if (!secret || secret.trim().length < 32 || secret === defaultSecret) {
+        throw new Error(`${name} must be set to a unique secret of at least 32 characters in production.`);
+      }
+    }
+  }
 
   await mongoose.connect(mongoUri);
 
