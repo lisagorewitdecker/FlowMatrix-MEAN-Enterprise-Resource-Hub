@@ -140,8 +140,26 @@ Supply `SMTP_PASS` through local environment configuration or your deployment's 
 | `SMTP_REQUIRE_TLS`   | `false`                                   | Require STARTTLS before sending email                                   |
 | `SMTP_USER` / `SMTP_PASS` | unset                                | SMTP login, if the provider requires one                                |
 | `MAIL_FROM`          | `SMTP_USER`                               | Sender shown on emails                                                  |
-| `NODE_ENV`           | unset                                     | `production` requires `MONGODB_URI` and SMTP, and marks cookies `secure` |
+| `NODE_ENV`           | unset                                     | `production` requires MongoDB and strong JWT secrets, and marks cookies `secure` |
 | `LOCAL_MONGO_PORT`   | `27018`                                   | Port for the automatically started local MongoDB                        |
+
+#### Deploying the API on Netlify
+
+The repository includes a Netlify Function at `netlify/functions/api.ts`. Netlify rewrites `/api/*` requests to that function, which runs the existing Express routes; no separate server process or public API subdomain is needed. The frontend and API are then served from the same site origin.
+
+In Netlify, set these variables with the **Functions** scope enabled:
+
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | MongoDB Atlas connection string; required for API requests |
+| `JWT_ACCESS_SECRET` | Unique random signing secret, at least 32 characters |
+| `JWT_REFRESH_SECRET` | A different unique random signing secret, at least 32 characters |
+| `FRONTEND_ORIGIN` | The deployed site origin, such as `https://takt-grid.netlify.app` |
+| `NODE_ENV` | Set to `production` for Functions only |
+
+To send password-reset emails, also set the `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` variables. Keep `SMTP_PASS` and the database URI in Netlify's environment settings, never in the repository. Do not set `NODE_ENV=production` for the build scope because that can cause npm to omit build dependencies. Generate both JWT secrets separately with `openssl rand -base64 32`.
+
+Netlify Functions use dynamic outbound IP addresses. Configure the Atlas network access list to allow connections from the function environment (commonly `0.0.0.0/0`), and protect the database with a dedicated user and a strong password; use static outbound IPs if your plan supports them and you need a narrower allowlist. The API returns `503` until `MONGODB_URI` is configured and the database is reachable.
 
 Generate JWT secrets with `openssl rand -base64 32`. Docker Compose requires `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to be set and uses its `mailpit` service for SMTP by default.
 
