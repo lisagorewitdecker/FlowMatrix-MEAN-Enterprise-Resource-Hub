@@ -151,7 +151,7 @@ In Netlify, set these variables with the **Functions** scope enabled:
 
 | Variable | Purpose |
 |---|---|
-| `MONGODB_URI` | MongoDB Atlas connection string; required for API requests |
+| `MONGODB_URI` | MongoDB Atlas connection string, including the database name; required for API requests |
 | `JWT_ACCESS_SECRET` | Unique random signing secret, at least 32 characters |
 | `JWT_REFRESH_SECRET` | A different unique random signing secret, at least 32 characters |
 | `FRONTEND_ORIGIN` | The deployed site origin, such as `https://taktgrid.net` |
@@ -159,7 +159,20 @@ In Netlify, set these variables with the **Functions** scope enabled:
 
 To send password-reset emails, also set the `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` variables. Keep `SMTP_PASS` and the database URI in Netlify's environment settings, never in the repository. Do not set `NODE_ENV=production` for the build scope because that can cause npm to omit build dependencies. Generate both JWT secrets separately with `openssl rand -base64 32`.
 
-Netlify Functions use dynamic outbound IP addresses. Configure the Atlas network access list to allow connections from the function environment (commonly `0.0.0.0/0`), and protect the database with a dedicated user and a strong password; use static outbound IPs if your plan supports them and you need a narrower allowlist. The API returns `503` until `MONGODB_URI` is configured and the database is reachable.
+Changed environment variables only reach the function after a new deploy. Trigger a production deploy after adding or editing any of them.
+
+Put the database name in `MONGODB_URI` between the host and the `?`, for example `mongodb+srv://<user>:<password>@<cluster-host>/taktgrid?retryWrites=true&w=majority`. The connection string Atlas provides has no database name, and without one the data is stored in a database called `test`. URL-encode special characters in the password.
+
+Netlify Functions use dynamic outbound IP addresses. Configure the Atlas network access list to allow connections from the function environment (commonly `0.0.0.0/0`), and protect the database with a dedicated user and a strong password; use static outbound IPs if your plan supports them and you need a narrower allowlist.
+
+The function returns `503` for every `/api/*` request until its configuration is valid. The message shows which check failed:
+
+| `503` message | Cause | Where to look |
+|---|---|---|
+| "The API is temporarily unavailable. Please try again later." | `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` is missing, shorter than 32 characters, a default value, or the same as the other secret | The `api` function log gives the reason after `Netlify Function configuration error:` |
+| "The API database is unavailable. Please try again later." | `MONGODB_URI` is missing, or the database cannot be reached | No log line means the variable is missing or lacks the Functions scope; `Netlify Function could not connect to MongoDB:` means Atlas network access, credentials, or cluster state |
+
+The JWT secrets are checked first, so the database message appears only once both secrets are valid.
 
 Generate JWT secrets with `openssl rand -base64 32`. Docker Compose requires `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to be set and uses its `mailpit` service for SMTP by default.
 
@@ -204,7 +217,7 @@ Configure the GoDaddy SMTP settings above and supply `SMTP_PASS` securely to sen
 
 For local development, run `npm run mail` from the repository root to start [Mailpit](https://mailpit.axllent.org/) in Docker (SMTP on `localhost:1025`, inbox at http://localhost:8025) and use the Mailpit settings above in `backend/.env`. Mailpit captures every email instead of delivering it, so reset links are opened from its inbox. In Docker Compose the backend uses the `mailpit` service by default.
 
-When SMTP is not configured in local development, the API logs a warning and the reset link instead of sending email. In production, a reset request fails clearly if SMTP is missing.
+When SMTP is not configured in local development, the API logs a warning and the reset link instead of sending email. In production, a reset request still returns the usual success message when SMTP is missing or delivery fails, so that the response does not reveal whether an account exists. No email is sent, the reset token is cleared, and the reason is logged after `Password reset email delivery failed:` (in the `api` function log on Netlify).
 
 ## Build and Tests
 
